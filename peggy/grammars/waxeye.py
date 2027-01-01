@@ -17,6 +17,13 @@ def range2json(ast, data, unit):
 		raise RuntimeError()
 
 
+def refuse(ast, data, kind, name):
+	line = data.count('\n', 0, ast['position']) + 1
+	raise NotImplementedError(
+	    '{} are not supported: {} at line {}'.format(kind, name, line)
+	)
+
+
 def unit2json(ast, data):
 	unit = {'ast': 'BUILD'}
 	prefixes = []
@@ -25,6 +32,13 @@ def unit2json(ast, data):
 		# the node also covers the following whitespaces and comments
 		prefixes.append(peggy.astdata(ast['children'][0], data)[0])
 		ast['children'].pop(0)
+
+	child = ast['children'][0]
+	if child['step']['data'] == 'Label':
+		refuse(child, data, 'Labels', identifier2text(child, data) + '=')
+	if child['step']['data'] == 'Action':
+		name = identifier2text(child['children'][0], data)
+		refuse(child, data, 'Actions', '@' + name)
 
 	if ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'Literal':

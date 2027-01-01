@@ -1,3 +1,6 @@
+import re
+import warnings
+
 import peggy
 from .modifiers import predicate, repeat
 from .text import char2code, identifier2text, literal2text
@@ -17,6 +20,34 @@ def range2json(ast, data, unit):
 			unit['data'].append(c)
 	else:
 		raise RuntimeError()
+
+
+class IgnoredSyntaxWarning(UserWarning):
+	pass
+
+
+def warn_ignored(ast, data):
+	"""
+	Warn about what is valid in a grammar but has no equivalent in Peggy.
+	"""
+	labels = code = False
+	todo = [ast]
+	while todo:
+		node = todo.pop()
+		todo.extend(node['children'])
+		if node['step']['data'] == 'Code':
+			code = True
+		elif node['step']['data'] == 'Unit':
+			# labels do not have any node
+			if re.match('[a-zA-Z0-9_-]+:', peggy.astdata(node, data)):
+				labels = True
+	for found, message in (
+	    (labels, 'Labels are ignored: they are not part of the resulting tree.'),
+	    (code, 'Code blocks are ignored: process the resulting tree instead.'),
+	):
+		if found:
+			# report the caller of peggy.grammars.convert()
+			warnings.warn(message, IgnoredSyntaxWarning, stacklevel = 4)
 
 
 def filter_ignored(nodes):
@@ -149,8 +180,9 @@ def node2json(node, data):
 
 def grammar2json(ast, data):
 	g = {}
-	filter_node(ast)
 	assert (ast['step']['type'] == 'CALL' and ast['step']['data'] == 'Grammar')
+	warn_ignored(ast, data)
+	filter_node(ast)
 	if ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'Code':
 		ast['children'].pop(0)
