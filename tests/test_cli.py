@@ -76,3 +76,24 @@ class TestCli(unittest.TestCase):
 				)
 				self.assertEqual(process.returncode, status)
 				self.assertEqual(process.stderr, message)
+
+	def test_parse_without_node(self):
+		peg = os.path.join(self.tmp, 'void.peg')
+		path = os.path.join(self.tmp, 'void.json')
+		data = os.path.join(self.tmp, 'input.txt')
+		with open(peg, 'w', encoding = 'utf-8') as fd:
+			fd.write("S <: 'a'")
+		self.run_main(peggy.convert.main, 'waxeye', peg, path)
+		for text, status in (('a', 0), ('ab', 1)):
+			with self.subTest(text = text):
+				with open(data, 'w', encoding = 'utf-8') as fd:
+					fd.write(text)
+				stdout = io.StringIO()
+				with (
+				    contextlib.redirect_stdout(stdout),
+				    contextlib.redirect_stderr(io.StringIO())
+				):
+					self.assertEqual(
+					    peggy.__main__.main([path, 'S', data]), status
+					)
+				self.assertNotIn('CALL', stdout.getvalue())
