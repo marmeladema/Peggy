@@ -1,7 +1,6 @@
 import contextlib
 import io
 import unittest
-import unittest.mock
 
 import peggy
 import peggy.grammars
@@ -9,7 +8,7 @@ import peggy.grammars
 
 def convert(source):
 	ast = peggy.grammars.parse('waxeye', source)
-	assert not ast['error'] and ast['length'] == len(source)
+	assert not ast.error and ast.length == len(source)
 	return peggy.grammars.convert('waxeye', source, ast)
 
 
@@ -17,10 +16,10 @@ def tree(ast, data):
 	"""
 	Text of a node without any child, or its name followed by its children.
 	"""
-	if not ast['children']:
+	if not ast.children:
 		return peggy.astdata(ast, data)
-	children = ' '.join(tree(child, data) for child in ast['children'])
-	return '{}({})'.format(ast['step']['data'], children)
+	children = ' '.join(tree(child, data) for child in ast.children)
+	return '{}({})'.format(ast.rule, children)
 
 
 class TestLeftRecursion(unittest.TestCase):
@@ -31,11 +30,11 @@ class TestLeftRecursion(unittest.TestCase):
 		"""
 		with self.subTest(source = source, data = data):
 			ast = convert(source).parse(data, 'S')
-			self.assertFalse(ast['error'])
+			self.assertFalse(ast.error)
 			if length is None:
 				length = len(data)
-			self.assertEqual(ast['length'], length)
-			self.assertEqual(tree(ast['nodes'][0], data), expected)
+			self.assertEqual(ast.length, length)
+			self.assertEqual(tree(ast.nodes[0], data), expected)
 
 	def test_empty_match(self):
 		self.check("S <- S B | !'a'\nB <- 'b'", 'bb', 'S(S(b) b)')
@@ -44,9 +43,9 @@ class TestLeftRecursion(unittest.TestCase):
 		self.check("S <- S B | ?'a'\nB <- 'b'", 'c', '', 0)
 
 	def test_failure(self):
-		self.assertTrue(convert("S <- S 'b' | 'a'").parse('b', 'S')['error'])
-		self.assertTrue(convert("S <- S").parse('a', 'S')['error'])
-		self.assertTrue(convert("S <- A\nA <- S | A").parse('a', 'S')['error'])
+		self.assertTrue(convert("S <- S 'b' | 'a'").parse('b', 'S').error)
+		self.assertTrue(convert("S <- S").parse('a', 'S').error)
+		self.assertTrue(convert("S <- A\nA <- S | A").parse('a', 'S').error)
 
 	def test_precedence_and_associativity(self):
 		source = '\n'.join(
@@ -92,9 +91,9 @@ class TestLeftRecursion(unittest.TestCase):
 		# the result of a rule must not depend on whether it was already matched
 		# from scratch at the same position
 		source = "S <- *A | 'b' S A\nA <- (S | [ab]) (S [ab])"
-		self.assertEqual(convert(source).parse('abab', 'S')['length'], 4)
+		self.assertEqual(convert(source).parse('abab', 'S').length, 4)
 		source = "S <- *(A [ab])\nA <- +S"
-		self.assertEqual(convert(source).parse('bab', 'S')['length'], 1)
+		self.assertEqual(convert(source).parse('bab', 'S').length, 1)
 
 	def test_deep_nesting_with_mutual_recursion(self):
 		parser = convert(
@@ -104,8 +103,9 @@ class TestLeftRecursion(unittest.TestCase):
 		counts = []
 		for depth in (10, 20):
 			data = 'f(' * depth + 'x' + ')' * depth
-			self.assertEqual(parser.parse(data, 'S')['length'], len(data))
-			counts.append(parser._count)
+			ast = parser.parse(data, 'S')
+			self.assertEqual(ast.length, len(data))
+			counts.append(ast.count)
 		self.assertLess(counts[1], counts[0] * 2.5)
 
 	def test_deep_nesting(self):
@@ -114,36 +114,39 @@ class TestLeftRecursion(unittest.TestCase):
 		counts = []
 		for depth in (20, 40):
 			data = '(' * depth + '1' + ')' * depth
-			self.assertEqual(parser.parse(data, 'S')['length'], len(data))
-			counts.append(parser._count)
+			ast = parser.parse(data, 'S')
+			self.assertEqual(ast.length, len(data))
+			counts.append(ast.count)
 		self.assertLess(counts[1], counts[0] * 2.5)
 
 
 class TestState(unittest.TestCase):
-	def test_released(self):
+	def test_no_state(self):
+		# nothing about the input is kept, whether it was parsed or not
 		parser = convert("S <- 'a' S | 'b'")
+		parser.parse('b', 'S')
+		before = dict(vars(parser))
 		for data in ('aab', 'aac'):
 			parser.parse(data, 'S')
-			for name in ('_memoize', '_calls', '_active', '_stack', '_input'):
-				self.assertIsNone(getattr(parser, name))
+			self.assertEqual(vars(parser), before)
 
-	def test_released_after_exception(self):
-		parser = convert("S <- 'a' S | 'b'")
-		with unittest.mock.patch.object(parser, 'pop', side_effect = MemoryError):
-			with self.assertRaises(MemoryError):
-				parser.parse('aab', 'S')
-		self.assertIsNone(parser._memoize)
-		self.assertEqual(parser.parse('aab', 'S')['length'], 3)
-
-	def test_error_is_reset(self):
-		parser = convert("S <- A B\nA <- 'a'\nB <- 'b'")
-		parser.parse('ac', 'S')
-		self.assertEqual(parser._error['position'], 1)
-		parser.parse('c', 'S')
-		self.assertEqual(parser._error['position'], 0)
+	def test_furthest(self):
+		parser = convert("S <- A B\nA <- 'a'\nB <- 'b' 'c'")
+		for data, furthest in (('c', 0), ('ac', 1), ('abd', 2), ('a', 1)):
+			with self.subTest(data = data):
+				ast = parser.parse(data, 'S')
+				self.assertTrue(ast.error)
+				self.assertEqual(ast.nodes, ())
+				self.assertEqual(ast.furthest, furthest)
 
 	def test_debug(self):
-		parser = convert("S <- S 'b' | 'a'")
+		parser = convert("S <- S 'b' | A\nA <- 'a'")
 		parser._debug = True
-		with contextlib.redirect_stdout(io.StringIO()):
-			self.assertEqual(parser.parse('ab', 'S')['length'], 2)
+		stdout = io.StringIO()
+		with contextlib.redirect_stdout(stdout):
+			self.assertEqual(parser.parse('ab', 'S').length, 2)
+		lines = stdout.getvalue().splitlines()
+		self.assertEqual(lines[0], 'S at 0')
+		self.assertIn('  A at 0', lines)
+		self.assertIn('  A at 0: matched up to 1', lines)
+		self.assertEqual(lines[-1], 'S at 0: matched up to 2')

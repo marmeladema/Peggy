@@ -1,6 +1,5 @@
 import argparse
 import json
-import pprint
 import sys
 from pathlib import Path
 
@@ -26,27 +25,25 @@ def main(cmdline = None):
 
 	pparser = peggy.Peggy(grammar, debug = args.debug)
 	ast = pparser.parse(data, args.rule)
-	if args.debug:
-		pprint.pprint(ast)
-	if ast['error'] is False:
-		print('Took {} iteration'.format(pparser._count))
+	if not ast.error:
+		print('Took {} iteration'.format(ast.count))
 		# there is none if the rule does not create nodes
-		for node in ast['nodes']:
+		for node in ast.nodes:
 			peggy.astprint(node, data)
-		if ast['length'] < len(data):
-			print(
-			    'Could only parse {} of {} characters of the input'.format(
-			        ast['length'], len(data)
-			    ),
-			    file = sys.stderr
-			)
-			return 1
-		return 0
+		if ast.length == len(data):
+			return 0
+		message = 'Could only parse {} of {} characters of the input'.format(
+		    ast.length, len(data)
+		)
 	else:
-		pprint.pprint(ast)
-		pprint.pprint(pparser._error)
-		print('Could not parse the input', file = sys.stderr)
-		return 1
+		message = 'Could not parse the input'
+	line = data.count('\n', 0, ast.furthest) + 1
+	column = ast.furthest - data.rfind('\n', 0, ast.furthest)
+	print(
+	    '{}: error at line {}, column {}'.format(message, line, column),
+	    file = sys.stderr
+	)
+	return 1
 
 
 if __name__ == '__main__':

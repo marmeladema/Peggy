@@ -30,17 +30,17 @@ def main(cmdline = None):
 
 	ast = peggy.grammars.parse(args.input, data, debug = args.debug)
 
-	if ast['error'] is True:
+	if ast.error:
 		raise RuntimeError(
 		    'Could not parse input grammar with {} format'.format(args.input)
 		)
-	elif ast['length'] < len(data):
+	elif ast.length < len(data):
 		raise RuntimeError(
 		    'Could only parse {} of {} bytes of input grammar with {} format'.
-		    format(ast['length'], len(data), args.input)
+		    format(ast.length, len(data), args.input)
 		)
 	if args.debug:
-		peggy.astprint(ast['nodes'][0], data)
+		peggy.astprint(ast.nodes[0], data)
 
 	with warnings.catch_warnings(record = True) as caught:
 		warnings.simplefilter('always')

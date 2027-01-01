@@ -6,8 +6,8 @@ import peggy.grammars
 class TestRepeat(unittest.TestCase):
 	def parse(self, source, data, format = 'waxeye'):
 		ast = peggy.grammars.parse(format, source)
-		self.assertFalse(ast['error'])
-		self.assertEqual(ast['length'], len(source))
+		self.assertFalse(ast.error)
+		self.assertEqual(ast.length, len(source))
 		return peggy.grammars.convert(format, source, ast).parse(data, 'S')
 
 	def check(self, source, data, length, format = 'waxeye'):
@@ -16,16 +16,16 @@ class TestRepeat(unittest.TestCase):
 		"""
 		with self.subTest(source = source, data = data):
 			ast = self.parse(source, data, format)
-			self.assertEqual(ast['error'], length is None)
+			self.assertEqual(ast.error, length is None)
 			if length is not None:
-				self.assertEqual(ast['length'], length)
+				self.assertEqual(ast.length, length)
 
 	def children(self, source, data):
 		ast = self.parse(source, data)
-		self.assertFalse(ast['error'])
+		self.assertFalse(ast.error)
 		return [
-		    data[child['position']:child['position'] + child['length']]
-		    for child in ast['nodes'][0]['children']
+		    peggy.astdata(child, data)
+		    for child in ast.nodes[0].children
 		]
 
 	def test_empty_iteration(self):

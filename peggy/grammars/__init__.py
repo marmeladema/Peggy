@@ -1,3 +1,4 @@
+import functools
 import warnings
 from importlib import resources
 from json import loads as json_loads
@@ -35,14 +36,20 @@ all = {
 }
 
 
+@functools.cache
+def load(grammar, debug = False):
+	"""
+	Parser of a grammar format.
+	"""
+	return peggy.Peggy(all[grammar]['tree'], debug = debug)
+
+
 def parse(grammar, data, debug = False):
-	parser = peggy.Peggy(all[grammar]['tree'], debug = debug)
-	ast = parser.parse(data, all[grammar]['rule'])
-	return ast
+	return load(grammar, debug).parse(data, all[grammar]['rule'])
 
 
 def convert(grammar, data, ast):
-	parser = peggy.Peggy(all[grammar]['convert'](ast['nodes'][0], data))
+	parser = peggy.Peggy(all[grammar]['convert'](ast.nodes[0], data))
 	parser.compute_lookahead()
 	for name in ambiguous_rules(parser._grammar):
 		warnings.warn(

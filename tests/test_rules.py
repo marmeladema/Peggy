@@ -8,8 +8,8 @@ import peggy.grammars
 class TestRules(unittest.TestCase):
 	def convert(self, format, source):
 		ast = peggy.grammars.parse(format, source)
-		self.assertFalse(ast['error'])
-		self.assertEqual(ast['length'], len(source))
+		self.assertFalse(ast.error)
+		self.assertEqual(ast.length, len(source))
 		return peggy.grammars.convert(format, source, ast)
 
 	def test_names(self):
@@ -18,7 +18,7 @@ class TestRules(unittest.TestCase):
 				with self.subTest(name = name, format = format):
 					source = "S {0} {1}\n{1} {0} 'x'\n".format(arrow, name)
 					parser = self.convert(format, source)
-					self.assertEqual(parser.parse('x', 'S')['length'], 1)
+					self.assertEqual(parser.parse('x', 'S').length, 1)
 
 	def test_undefined(self):
 		source = "S <- B *(!A .) | S\nC <- D 'x'\n"

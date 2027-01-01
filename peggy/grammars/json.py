@@ -6,15 +6,15 @@ from .text import unescape
 
 def scalar2json(ast, data):
 	text = peggy.astdata(ast, data)
-	if ast['step']['data'] == 'String':
+	if ast.rule == 'String':
 		assert (text[0] == '"' and text[-1] == '"')
 		return unescape(text[1:-1])
-	elif ast['step']['data'] == 'Number':
+	elif ast.rule == 'Number':
 		try:
 			return int(text)
 		except ValueError:
 			return float(text)
-	elif ast['step']['data'] == 'Literal':
+	elif ast.rule == 'Literal':
 		if text == 'true':
 			return True
 		elif text == 'false':
@@ -24,7 +24,7 @@ def scalar2json(ast, data):
 		else:
 			raise RuntimeError('Invalid literal {}'.format(text))
 	else:
-		raise RuntimeError('Invalid node type {}'.format(ast['step']['data']))
+		raise RuntimeError('Invalid node type {}'.format(ast.rule))
 
 
 def node2json(ast, data):
@@ -35,22 +35,20 @@ def node2json(ast, data):
 	todo = [(ast, result.append)]
 	while todo:
 		node, store = todo.pop()
-		assert (node['step']['type'] == 'CALL')
 		children = []
-		if node['step']['data'] == 'Object':
+		if node.rule == 'Object':
 			value = {}
-			for member in node['children']:
-				assert (member['step']['type'] == 'CALL')
-				assert (member['step']['data'] == 'Member')
-				key, item = member['children']
-				assert (key['step']['data'] == 'String')
+			for member in node.children:
+				assert (member.rule == 'Member')
+				key, item = member.children
+				assert (key.rule == 'String')
 				key = scalar2json(key, data)
 				children.append(
 				    (item, functools.partial(value.__setitem__, key))
 				)
-		elif node['step']['data'] == 'Array':
+		elif node.rule == 'Array':
 			value = []
-			for item in node['children']:
+			for item in node.children:
 				children.append((item, value.append))
 		else:
 			value = scalar2json(node, data)
@@ -60,6 +58,6 @@ def node2json(ast, data):
 
 
 def grammar2json(ast, data):
-	assert (ast['step']['type'] == 'CALL' and ast['step']['data'] == 'Json')
-	assert (len(ast['children']) == 1)
-	return node2json(ast['children'][0], data)
+	assert (ast.rule == 'Json')
+	assert (len(ast.children) == 1)
+	return node2json(ast.children[0], data)

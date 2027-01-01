@@ -12,24 +12,24 @@ import peggy.grammars
 class TestPrune(unittest.TestCase):
 	def parser(self, source):
 		ast = peggy.grammars.parse('waxeye', source)
-		self.assertFalse(ast['error'])
-		self.assertEqual(ast['length'], len(source))
+		self.assertFalse(ast.error)
+		self.assertEqual(ast.length, len(source))
 		return peggy.grammars.convert('waxeye', source, ast)
 
 	def tree(self, node, data):
 		"""
 		Name of the rule and children of a node, or text of a leaf.
 		"""
-		children = [self.tree(child, data) for child in node['children']]
-		return (node['step']['data'], children or peggy.astdata(node, data))
+		children = [self.tree(child, data) for child in node.children]
+		return (node.rule, children or peggy.astdata(node, data))
 
 	def check(self, source, data, *expected):
 		with self.subTest(source = source, data = data):
 			ast = self.parser(source).parse(data, 'S')
-			self.assertFalse(ast['error'])
-			self.assertEqual(ast['length'], len(data))
+			self.assertFalse(ast.error)
+			self.assertEqual(ast.length, len(data))
 			self.assertEqual(
-			    [self.tree(node, data) for node in ast['nodes']], list(expected)
+			    [self.tree(node, data) for node in ast.nodes], list(expected)
 			)
 
 	def test_several_children(self):
@@ -82,9 +82,9 @@ class TestPrune(unittest.TestCase):
 		)
 		self.assertEqual(
 		    [
-		        (node['position'], node['length'])
-		        for node in ast['nodes'][0]['children']
-		    ], [(1, 1), (3, 4)]
+		        (node.start, node.end)
+		        for node in ast.nodes[0].children
+		    ], [(1, 2), (3, 7)]
 		)
 
 	def test_left_recursion(self):
@@ -111,7 +111,7 @@ class TestPrune(unittest.TestCase):
 			with contextlib.redirect_stdout(output):
 				status = peggy.__main__.main([str(grammar), 'S', str(data)])
 		self.assertEqual(status, 0)
-		self.assertIn("CALL:N[0:1]<'1'>", output.getvalue())
+		self.assertIn("N[0:1]<'1'>", output.getvalue())
 
 
 if __name__ == '__main__':

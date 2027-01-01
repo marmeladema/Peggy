@@ -10,8 +10,8 @@ class TestText(unittest.TestCase):
 		Data of the single node of rule S.
 		"""
 		ast = peggy.grammars.parse(format, source)
-		self.assertFalse(ast['error'])
-		self.assertEqual(ast['length'], len(source))
+		self.assertFalse(ast.error)
+		self.assertEqual(ast.length, len(source))
 		grammar = peggy.grammars.convert(format, source, ast)
 		return json.loads(grammar.json())['S']['data']['data']
 
@@ -68,8 +68,8 @@ class TestText(unittest.TestCase):
 		):
 			with self.subTest(source = source):
 				ast = peggy.grammars.parse('json', source)
-				self.assertEqual(ast['length'], len(source))
+				self.assertEqual(ast.length, len(source))
 				convert = peggy.grammars.all['json']['convert']
 				self.assertEqual(
-				    convert(ast['nodes'][0], source), json.loads(source)
+				    convert(ast.nodes[0], source), json.loads(source)
 				)

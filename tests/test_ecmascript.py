@@ -16,7 +16,7 @@ class TestECMAScript(unittest.TestCase):
 		with open(peg_path, encoding = 'utf-8') as peg_fd:
 			source = peg_fd.read()
 		ast = peggy.grammars.parse('waxeye', source)
-		assert not ast['error'] and ast['length'] == len(source)
+		assert not ast.error and ast.length == len(source)
 		with warnings.catch_warnings():
 			warnings.simplefilter('error')
 			cls.parser = peggy.grammars.convert('waxeye', source, ast)
@@ -25,8 +25,8 @@ class TestECMAScript(unittest.TestCase):
 		"""
 		Write a tree as Rule(child, ...), with the text of the leaves.
 		"""
-		rule = node['step']['data']
-		children = [self.tree(child, data) for child in node['children']]
+		rule = node.rule
+		children = [self.tree(child, data) for child in node.children]
 		if children:
 			return '{}({})'.format(rule, ', '.join(children))
 		text = peggy.astdata(node, data)
@@ -34,12 +34,12 @@ class TestECMAScript(unittest.TestCase):
 
 	def parse(self, data):
 		ast = self.parser.parse(data, 'Program')
-		self.assertFalse(ast['error'])
-		self.assertEqual(ast['length'], len(data))
+		self.assertFalse(ast.error)
+		self.assertEqual(ast.length, len(data))
 		if not data:
 			return ''
 		return ', '.join(
-		    self.tree(child, data) for child in ast['nodes'][0]['children']
+		    self.tree(child, data) for child in ast.nodes[0].children
 		)
 
 	def check(self, data, expected):
@@ -98,7 +98,7 @@ class TestECMAScript(unittest.TestCase):
 		):
 			with self.subTest(data = data):
 				ast = self.parser.parse(data, 'Program')
-				self.assertLess(ast['length'], len(data))
+				self.assertLess(ast.length, len(data))
 
 	def test_different_trees(self):
 		"""
@@ -183,9 +183,9 @@ class TestECMAScript(unittest.TestCase):
 				data = data.format(blank)
 				with self.subTest(data = data):
 					ast = self.parser.parse(data, 'Program')
-					self.assertEqual(ast['length'], len(data))
+					self.assertEqual(ast.length, len(data))
 					self.assertEqual(
-					    len(ast['nodes'][0]['children']), count
+					    len(ast.nodes[0].children), count
 					)
 
 

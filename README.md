@@ -38,6 +38,22 @@ one of its rules:
 input file, `peggyparse` reads standard input. Its exit status is 0 only if the
 whole input was parsed.
 
+The same from Python:
+
+    import json
+    import peggy
+
+    with open('calc.json') as fd:
+        parser = peggy.Peggy(json.load(fd))
+    data = '1+2*3'
+    result = parser.parse(data, 'Expr')
+    if result.error or result.length < len(data):
+        print('Error at position', result.furthest)
+    else:
+        peggy.astprint(result.nodes[0], data)
+
+Nodes of the tree have a `rule`, a `start`, an `end` and `children`.
+
 Tree nodes
 ----------
 In Waxeye grammars, the arrow of a rule tells which nodes it creates:
