@@ -2,23 +2,29 @@
 
 # Parser rules which share a name with ECMA-262 productions are intended to match the same language.
 
+# This is ECMAScript 5. Only ASCII is supported outside of strings, comments and regular expressions, apart
+# from the no-break space.
+
+# Rules defined with <= are replaced by their child when they only have one, and the text of literals is not
+# a child: rules whose literals or keywords matter even then are defined with <- instead.
+
 Program <-
   *(?S (Statement | FunctionDeclaration)) ?S
 
-FunctionBody <=
+FunctionBody <-
   *(?S (Statement | FunctionDeclaration)) ?S
 
-FunctionDeclaration <=
-  FunctionTok ?S Identifier ?S "(" ?S ?FormalParameterList ?S ")" ?S "{" ?S FunctionBody? ?S "}"
+FunctionDeclaration <-
+  FunctionTok ?S Identifier ?S "(" ?S ?FormalParameterList ?S ")" ?S "{" ?S ?FunctionBody ?S "}"
 
-FunctionExpr <=
-  FunctionTok ?S ?Identifier ?S "(" ?S ?FormalParameterList ?S ")" ?S "{" ?S FunctionBody? ?S "}"
+FunctionExpr <-
+  FunctionTok ?S ?Identifier ?S "(" ?S ?FormalParameterList ?S ")" ?S "{" ?S ?FunctionBody ?S "}"
 
-FormalParameterList <=
-  Identifier *("," ?S Identifier)
+FormalParameterList <-
+  Identifier *(?S "," ?S Identifier)
 
 UseStrictDirective <=
-  "use" S "strict" S *( "," !(LineTerminator) SourceCharacter )
+  'use' S 'strict' S *( "," !(LineTerminator) SourceCharacter )
 
 
 
@@ -41,18 +47,18 @@ Statement <= Block
   | DebuggerStatement
 
 # Block <= "{" *(?S Statement) ?S "}"
-Block <= "{" (S? (Statement | FunctionDeclaration))* S? "}"
+Block <- "{" *(?S (Statement | FunctionDeclaration)) ?S "}"
 
-VariableStatement <=
+VariableStatement <-
   VarTok ?S VariableDeclaration *(?S "," ?S VariableDeclaration) EOS
 
 VariableDeclarationListNoIn <=
   VariableDeclarationNoIn *(?S "," ?S VariableDeclarationNoIn)
 
-VariableDeclaration <=
+VariableDeclaration <-
   Identifier ?(?S "=" !("=") ?S AssignmentExpr)
 
-VariableDeclarationNoIn <=
+VariableDeclarationNoIn <-
   Identifier ?(?S "=" !("=") ?S AssignmentExprNoIn)
 
 # an empty statement is marked by an explicit semicolon, ASI does not apply
@@ -78,17 +84,24 @@ ForInStatement <=
    ForTok ?S "(" ?S LeftHandSideExpr ?S InTok ?S Expr ?S ")" ?S Statement
  | ForTok ?S "(" ?S VarTok ?S VariableDeclarationNoIn ?S InTok ?S Expr ?S ")" ?S Statement
 
-ForStatement <=
-   ForTok ?S "(" ?S ?ExprNoIn ?S ";" ?S ?Expr ?S ";" ?S ?Expr ?S ")" ?S Statement
- | ForTok ?S "(" ?S VarTok ?S VariableDeclarationListNoIn ?S ";" ?S ?Expr ?S ";" ?S ?Expr ?S ")" ?S Statement
+ForStatement <-
+  ForTok ?S "(" ?S ?ForInit ?S ";" ?S ?ForTest ?S ";" ?S ?ForUpdate ?S ")" ?S Statement
 
-ContinueStatement <=
+ForInit <-
+   ExprNoIn
+ | VarTok ?S VariableDeclarationListNoIn
+
+ForTest <- Expr
+
+ForUpdate <- Expr
+
+ContinueStatement <-
   ContinueTok ?SnoLB (Identifier EOS | EOSnoLB)
 
-BreakStatement <=
+BreakStatement <-
   BreakTok ?SnoLB (Identifier EOS | EOSnoLB)
 
-ReturnStatement <=
+ReturnStatement <-
   ReturnTok ?SnoLB (EOSnoLB | Expr EOS)
 
 WithStatement <=
@@ -97,16 +110,16 @@ WithStatement <=
 LabelledStatement <=
   Identifier ?S ":" ?S Statement
 
-SwitchStatement <=
+SwitchStatement <-
   SwitchTok ?S "(" ?S Expr ?S ")" ?S "{" *CaseClause ?(DefaultClause *CaseClause) ?S "}"
 
-CaseClause <=
+CaseClause <-
   ?S CaseTok ?S Expr ?S ":" *(?S Statement)
 
-DefaultClause <=
+DefaultClause <-
   ?S DefaultTok ?S ":" *(?S Statement)
 
-ThrowStatement <=
+ThrowStatement <-
   ThrowTok ?SnoLB (EOSnoLB | Expr EOS)
 
 TryStatement <=
@@ -115,7 +128,7 @@ TryStatement <=
 Catch <=
   CatchTok ?S "(" ?S Identifier ?S ")" ?S Block
 
-Finally <=
+Finally <-
   FinallyTok ?S Block
 
 DebuggerStatement <=
@@ -218,35 +231,35 @@ MultiplicativeOp <=
 
 UnaryExpr <=
    PostfixExpr
- | DeleteTok ?S UnaryExpr
- | VoidTok ?S UnaryExpr
- | TypeofTok ?S UnaryExpr
- | "++" ?S UnaryExpr
- | "--" ?S UnaryExpr
- | "+" ?S UnaryExpr
- | "-" ?S UnaryExpr
- | "~" ?S UnaryExpr
- | "!" ?S UnaryExpr
+ | UnaryOp ?S UnaryExpr
+
+UnaryOp <-
+  DeleteTok | VoidTok | TypeofTok | "++" | "--" | "+" | "-" | "~" | "!"
 
 # why isn't ++a++ a valid UnaryExpr?
 # answer: it is, and parses as ++(a++), the evaluation of which must throw a ReferenceError per spec
 # Firefox currently makes this a syntax error which is wrong, Opera gets it right
 
 PostfixExpr <=
-  LeftHandSideExpr ?(?SnoLB ("++"|"--"))
+  LeftHandSideExpr ?(?SnoLB PostfixOp)
+
+PostfixOp <- "++" | "--"
 
 # LeftHandSideExpr <= CallExpr | NewExpr
 
-LeftHandSideExpr <= (NewTok S?)* ( PrimaryExpr | FunctionExpr ) ( S? Arguments | S? BracketAccessor | S? DotAccessor )*
+LeftHandSideExpr <=
+  *(NewOp ?S) ( PrimaryExpr | FunctionExpr ) *( ?S Arguments | ?S BracketAccessor | ?S DotAccessor )
 
-BracketAccessor <= "[" S? Expr S? "]"
+NewOp <- NewTok
 
-DotAccessor <= "." S? IdentifierName
+BracketAccessor <- "[" ?S Expr ?S "]"
+
+DotAccessor <- "." ?S IdentifierName
 
 CallExpr <=
   MemberExpr ?S Arguments *(?S Arguments | ?S "[" ?S Expr ?S "]" | ?S "." ?S IdentifierName)
 
-Arguments <=
+Arguments <-
   "(" ?S ?ArgumentList ?S ")"
 
 ArgumentList <=
@@ -272,7 +285,7 @@ PrimaryExpr <=
  | ObjectLiteral
  | "(" ?S Expr ?S ")"
 
-ArrayLiteral <=
+ArrayLiteral <-
    "[" ?Elision ?S "]"
  | "[" ElementList ?S "]"
  | "[" ElementList ?S "," ?Elision ?S "]"
@@ -283,7 +296,7 @@ ElementList <=
 Elision <=
   +(?S ",")
 
-ObjectLiteral <=
+ObjectLiteral <-
   "{" ?( ?S PropertyNameAndValueList ?S ?"," ) ?S "}"
 
 PropertyNameAndValueList <=
@@ -291,8 +304,14 @@ PropertyNameAndValueList <=
 
 PropertyAssignment <=
    PropertyName ?S ":" ?S AssignmentExpr
- | "get" ?S PropertyName ?S "(" ?S ")" ?S "{" ?S FunctionBody ?S "}"
- | "set" ?S PropertyName ?S "(" ?S PropertySetParameterList ?S ")" ?S "{" ?S FunctionBody ?S "}"
+ | PropertyGetter
+ | PropertySetter
+
+PropertyGetter <-
+  GetTok ?S PropertyName ?S "(" ?S ")" ?S "{" ?S ?FunctionBody ?S "}"
+
+PropertySetter <-
+  SetTok ?S PropertyName ?S "(" ?S PropertySetParameterList ?S ")" ?S "{" ?S ?FunctionBody ?S "}"
 
 PropertyName <=
   IdentifierName | StringLiteral | NumericLiteral
@@ -332,8 +351,8 @@ SignedInteger                   <= +DecimalDigit
                                 | "+" +DecimalDigit
                                 | "-" +DecimalDigit
 
-HexIntegerLiteral               <= :("0x" +HexDigit
-                                | "0X" +HexDigit)
+HexIntegerLiteral               <= :('0x' +HexDigit
+                                | '0X' +HexDigit)
 
 OctalIntegerLiteral				<= :("0" +OctalDigit !DecimalDigit)
 
@@ -381,13 +400,13 @@ OctalEscapeSequence				<= OctalDigit !DecimalDigit
 								| [4-7] OctalDigit
 								| [0-3] OctalDigit OctalDigit
 
-HexEscapeSequence               <= "x" HexDigit HexDigit
+HexEscapeSequence               <= 'x' HexDigit HexDigit
 
-UnicodeEscapeSequence           <= "u" HexDigit HexDigit HexDigit HexDigit
+UnicodeEscapeSequence           <= 'u' HexDigit HexDigit HexDigit HexDigit
 
-RegularExpressionLiteral        <= "/" RegularExpressionBody "/" RegularExpressionFlags?
+RegularExpressionLiteral        <- "/" RegularExpressionBody "/" ?RegularExpressionFlags
 
-RegularExpressionBody           <= RegularExpressionFirstChar *RegularExpressionChar
+RegularExpressionBody           <= :(RegularExpressionFirstChar *RegularExpressionChar)
 
 RegularExpressionFirstChar      <= !( LineTerminator | [*\\/[] ) SourceCharacter
                                 | RegularExpressionBackslashSequence
@@ -410,7 +429,7 @@ SourceCharacter                 <= .
 
 # WhiteSpace                      <= [ U+0009 U+000B U+000C U+0020 U+0085 U+00A0 U+200B U+FEFF [:Zs:] ]
 # WhiteSpace                      <= [U+0009U+000BU+000CU+0020U+0085U+00A0U+200BU+FEFFp{Zs}]
-WhiteSpace                      <= *[ \t]
+WhiteSpace                      <= [ \t\<0b>\<0c>\<a0>]
 
 # LF                              <= [U+000A]
 # CR                              <= [U+000D]
@@ -431,7 +450,7 @@ MultiLineComment                <= "/*" *(!("*/") SourceCharacter) "*/"
 
 MultiLineCommentNoLB            <= "/*" *(!("*/") !(LineTerminator) SourceCharacter) "*/"
 
-SingleLineComment               <= "//" *(!"\n" SourceCharacter)
+SingleLineComment               <= "//" *(!(LineTerminator) SourceCharacter)
 
 S <: +( WhiteSpace | LineTerminatorSequence | Comment )
 
@@ -466,11 +485,15 @@ IdentifierStart                 <: [a-zA-Z]
                                 | RS UnicodeEscapeSequence
 
 # IdentifierPart                  <= IdentifierStart | [ [:Mn:] [:Mc:] [:Nd:] [:Pc:] ]
-IdentifierPart                  <: IdentifierStart / [0-9]
+IdentifierPart                  <: IdentifierStart | [0-9]
 
 # UnicodeLetter                   <= [ [:Lu:] [:Ll:] [:Lt:] [:Lm:] [:Lo:] [:Nl:] ]
 
 HexDigit                        <= [0-9a-fA-F]
+
+# not reserved
+GetTok <: 'get' !(IdentifierPart)
+SetTok <: 'set' !(IdentifierPart)
 
 # generated by ECMAScript_unified_tokens in ECMAScript_outputs.js
 
