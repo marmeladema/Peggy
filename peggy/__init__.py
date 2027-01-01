@@ -103,6 +103,24 @@ class Peggy:
 		self._error = None
 		self._debug = debug
 
+		self.check_rules()
+
+	def check_rules(self):
+		"""
+		Check that all the rules which are called do exist.
+		"""
+		undefined = set()
+
+		def check(node):
+			if node['type'] == 'CALL' and node['data'] not in self._grammar:
+				undefined.add(node['data'])
+
+		self.walk(check)
+		if undefined:
+			raise ValueError(
+			    'Undefined rules: {}'.format(', '.join(sorted(undefined)))
+			)
+
 	def json(self, *args, **kwargs):
 		return json.dumps(self._grammar, *args, **kwargs)
 
@@ -123,8 +141,10 @@ class Peggy:
 			pass
 		elif node['type'] == 'CALL':
 			pass
+		elif node['type'] == 'WILDCARD':
+			pass
 		else:
-			raise RuntimeError()
+			raise RuntimeError('Invalid node type {}'.format(node['type']))
 		func(node)
 
 	def walk(self, func):
@@ -298,6 +318,8 @@ class Peggy:
 		return state
 
 	def parse(self, input, name):
+		if name not in self._grammar:
+			raise ValueError('Undefined rule: {}'.format(name))
 		self._stack = []
 		self._recstack = []
 		self._count = 0

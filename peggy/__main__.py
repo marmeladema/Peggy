@@ -30,13 +30,22 @@ def main(cmdline = None):
 		pprint.pprint(ast)
 	if ast['error'] is False:
 		print('Took {} iteration'.format(pparser._count))
-		if len(data) != ast['nodes'][0]['length']:
-			print(len(data), '!=', ast['nodes'][0]['length'])
 		peggy.astprint(ast['nodes'][0], data)
+		if ast['length'] < len(data):
+			print(
+			    'Could only parse {} of {} characters of the input'.format(
+			        ast['length'], len(data)
+			    ),
+			    file = sys.stderr
+			)
+			return 1
+		return 0
 	else:
 		pprint.pprint(ast)
 		pprint.pprint(pparser._error)
+		print('Could not parse the input', file = sys.stderr)
+		return 1
 
 
 if __name__ == '__main__':
-	main()
+	sys.exit(main())
