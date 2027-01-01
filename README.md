@@ -12,7 +12,7 @@ Features
 * Reads grammars written in [Waxeye](https://waxeye.org/) or
   [PEG.js](https://pegjs.org/) syntax (partial support for both)
 * AST generation
-* Left-recursive rules (without operator precedence or associativity)
+* Left-recursive rules, with one rule per level of operator precedence
 
 Peggy does not generate standalone parsers: the Python and C code generators
 were removed in 2019 when the engine was rewritten.
