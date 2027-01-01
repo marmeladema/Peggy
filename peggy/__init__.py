@@ -208,6 +208,8 @@ class Peggy:
 		state = {}
 		state['position'] = int(position)
 		state['length'] = 0
+		# length at the end of the last successful iteration
+		state['consumed'] = 0
 		state['index'] = 0
 		state['count'] = 0
 		state['error'] = error
@@ -360,11 +362,14 @@ class Peggy:
 				if head['step']['type'] == 'SEQUENCE':
 					if head['index'] >= 0 and self._last_state['error']:
 						head['index'] = sys.maxsize
-						head['length'] = head.get('prev_length')
+						# drop what was matched by the incomplete iteration
+						head['length'] = head['prev_length']
+						del head['children'][head['prev_children']:]
 					else:
 						if head['index'] < len(head['step']['data']):
 							if head['index'] == 0:
 								head['prev_length'] = head['length']
+								head['prev_children'] = len(head['children'])
 							next_state = self.push(
 							    head['step']['data'][head['index']]
 							)
@@ -469,7 +474,15 @@ class Peggy:
 							head['length'] = 0
 					elif head['index'] == 0:
 						head['error'] = False
-						if head['ast'] in ['BUILD']:
+						# An iteration which does not consume anything would be
+						# repeated forever: it is the last one, and only counts
+						# if it is needed to reach the minimum.
+						empty = head['length'] == head['consumed']
+						head['consumed'] = head['length']
+						if head['ast'] in ['BUILD'] and not (
+						    empty
+						    and head['count'] >= head['step'].get('min', 1)
+						):
 							node = dict(head)
 							del node['nodes']
 							if head['nodes']:
@@ -480,7 +493,7 @@ class Peggy:
 							head['nodes'].append(node)
 							head['children'] = []
 						head['count'] += 1
-						if head['count'] >= head['step'].get('max', 1):
+						if empty or head['count'] >= head['step'].get('max', 1):
 							if self._debug:
 								print(
 								    head['step'], 'has succeeded at %d' %
