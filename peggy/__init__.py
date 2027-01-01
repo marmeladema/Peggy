@@ -1,3 +1,4 @@
+import functools
 import sys
 import pprint
 import json
@@ -75,6 +76,20 @@ class Range(list):
 		return False
 
 
+@functools.cache
+def case_table():
+	"""
+	Map lowercase characters to the other ones which are lowered to a string
+	starting with them.
+	"""
+	table = {}
+	for c in map(chr, range(sys.maxunicode + 1)):
+		lower = c.lower()
+		if lower != c:
+			table.setdefault(lower[0], []).append(ord(c))
+	return table
+
+
 class Peggy:
 	def __init__(self, grammar, debug = False):
 
@@ -116,64 +131,78 @@ class Peggy:
 		for name, rule in self._grammar.items():
 			self.walk_node(rule, func)
 
-	def compute_node_lookahead(self, node):
-		if 'lookahead' in node:
-			return node['lookahead']
-		node['lookahead'] = {
-		    'pos': '',
-		    'neg': '',
-		}
-		lookahead = {
-		    'pos': Range(),
-		    'neg': Range(),
-		}
+	def compute_node_lookahead(self, node, rules):
+		"""
+		Compute the lookahead of a node and of all its descendants.
+
+		Returns whether the node can succeed without consuming any input, and
+		the characters which can start a match that does consume some. `rules`
+		holds what is known so far of the same properties for every rule.
+
+		The lookahead is only an optimization: a node whose lookahead does not
+		contain the next character must be unable to succeed. Nodes for which
+		nothing can be ruled out do not have any.
+		"""
+		nullable = False
+		first = Range()
 		if node['type'] == 'RULE':
-			tmp = self.compute_node_lookahead(node['data'])
-			lookahead['pos'].extend(tmp['pos'])
-			lookahead['neg'].extend(tmp['neg'])
+			nullable, tmp = self.compute_node_lookahead(node['data'], rules)
+			first.extend(tmp)
 		elif node['type'] == 'SEQUENCE':
+			nullable = True
 			for child in node['data']:
-				tmp = self.compute_node_lookahead(child)
-				lookahead['pos'].extend(tmp['pos'])
-				lookahead['neg'].extend(tmp['neg'])
-				min = child.get('min', 1)
-				predicate = child.get('predicate', None)
-				if min != 0 and predicate is None:
-					break
+				# always recurse, as every child needs its own lookahead
+				child_nullable, tmp = self.compute_node_lookahead(child, rules)
+				if nullable:
+					first.extend(tmp)
+					nullable = child_nullable
 		elif node['type'] == 'CHOICE':
 			for child in node['data']:
-				tmp = self.compute_node_lookahead(child)
-				lookahead['pos'].extend(tmp['pos'])
-				lookahead['neg'].extend(tmp['neg'])
+				child_nullable, tmp = self.compute_node_lookahead(child, rules)
+				first.extend(tmp)
+				nullable = nullable or child_nullable
 		elif node['type'] == 'RANGE':
-			lookahead['pos'].extend(node['data'])
+			first.extend(Range(node['data']))
 		elif node['type'] == 'STRING':
-			lookahead['pos'].append(ord(node['data'][0]))
+			first.append(ord(node['data'][0]))
 		elif node['type'] == 'STRINGI':
-			lookahead['pos'].append(ord(node['data'][0].lower()))
-			lookahead['pos'].append(ord(node['data'][0].upper()))
+			c = node['data'].lower()[0]
+			first.append(ord(c))
+			first.extend(case_table().get(c, []))
 		elif node['type'] == 'CALL':
-			tmp = self.compute_node_lookahead(self._grammar[node['data']])
-			lookahead['pos'].extend(tmp['pos'])
-			lookahead['neg'].extend(tmp['neg'])
+			nullable, tmp = rules[node['data']]
+			first.extend(tmp)
 		elif node['type'] == 'WILDCARD':
-			lookahead['pos'].add(0, 0x10FFFF)
+			first.add(0, sys.maxunicode)
 		else:
 			raise RuntimeError('Invalid node type {}'.format(node['type']))
+
 		if node.get('min', 1) == 0:
-			lookahead['pos'].add(0, 0x10FFFF)
-		if node.get('predicate', None) is False:
-			node['lookahead']['neg'] = lookahead['pos']
-			node['lookahead']['pos'] = lookahead['neg']
+			nullable = True
+
+		predicate = node.get('predicate', None)
+		if nullable or predicate is False or first in ([], [0, sys.maxunicode]):
+			node.pop('lookahead', None)
 		else:
-			node['lookahead']['pos'] = lookahead['pos']
-			node['lookahead']['neg'] = lookahead['neg']
-		return node['lookahead']
+			node['lookahead'] = first
+
+		if predicate is not None:
+			# predicates never consume anything
+			return True, Range()
+		return nullable, first
 
 	def compute_lookahead(self):
-		for name, rule in self._grammar.items():
-			if 'lookahead' not in self._grammar[name]:
-				self.compute_node_lookahead(rule)
+		# Rules can be recursive: start by assuming that they never match, and
+		# iterate until nothing new is discovered.
+		rules = {name: (False, Range()) for name in self._grammar}
+		changed = True
+		while changed:
+			changed = False
+			for name, rule in self._grammar.items():
+				result = self.compute_node_lookahead(rule, rules)
+				if result != rules[name]:
+					rules[name] = result
+					changed = True
 
 	def state_init(self, step, position, error = None):
 		state = {}
@@ -206,15 +235,10 @@ class Peggy:
 			raise RuntimeError('stack is too deep')
 		state = None
 		position = self.position()
-		c = None
-		if position < len(self._input):
-			c = self._input[position]
-		pos = step.get('lookahead', {}).get('pos')
-		neg = step.get('lookahead', {}).get('neg')
-		lookahead = c is None
-		lookahead = lookahead or (pos and ord(c) in Range(pos))
-		lookahead = lookahead or (neg and ord(c) not in Range(neg))
-		lookahead = lookahead or (not pos and not neg)
+		lookahead = (
+		    'lookahead' not in step or position >= len(self._input)
+		    or ord(self._input[position]) in Range(step['lookahead'])
+		)
 		if lookahead and memoize is not None and self._stack and self._stack[
 		    -1]['step']['type'] == 'CALL':
 			rule = self._stack[-1]['step']['data']
@@ -251,6 +275,9 @@ class Peggy:
 		    'position'] and self._stack and self._stack[-1]['step'][
 		        'type'] == 'CALL':
 			rule = self._stack[-1]['step']['data']
+			if position not in memoize.get(rule, {}):
+				# rejected by its lookahead, thus never memoized
+				return state
 			if memoize[rule][position] is not state:
 				if state['error'] is False and state['length'] > memoize[rule][
 				    position]['length']:

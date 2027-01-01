@@ -4,26 +4,20 @@
     "data": {
       "ast": "BUILD",
       "data": "Sum",
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          40,
-          40,
-          48,
-          57
-        ]
-      },
-      "type": "CALL"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         40,
         40,
         48,
         57
-      ]
+      ],
+      "type": "CALL"
     },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
     "type": "RULE"
   },
   "Product": {
@@ -34,15 +28,12 @@
         {
           "ast": "BUILD",
           "data": "Value",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              40,
-              40,
-              48,
-              57
-            ]
-          },
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
           "type": "CALL"
         },
         {
@@ -54,19 +45,39 @@
                 {
                   "ast": "VOID",
                   "data": "*",
+                  "lookahead": [
+                    42,
+                    42
+                  ],
                   "type": "STRING"
                 },
                 {
                   "ast": "VOID",
                   "data": "/",
+                  "lookahead": [
+                    47,
+                    47
+                  ],
                   "type": "STRING"
                 }
+              ],
+              "lookahead": [
+                42,
+                42,
+                47,
+                47
               ],
               "type": "CHOICE"
             },
             {
               "ast": "BUILD",
               "data": "Value",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
               "type": "CALL"
             }
           ],
@@ -75,26 +86,20 @@
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          40,
-          40,
-          48,
-          57
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         40,
         40,
         48,
         57
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
     "type": "RULE"
   },
   "Sum": {
@@ -105,15 +110,12 @@
         {
           "ast": "BUILD",
           "data": "Product",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              40,
-              40,
-              48,
-              57
-            ]
-          },
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
           "type": "CALL"
         },
         {
@@ -125,19 +127,39 @@
                 {
                   "ast": "VOID",
                   "data": "+",
+                  "lookahead": [
+                    43,
+                    43
+                  ],
                   "type": "STRING"
                 },
                 {
                   "ast": "VOID",
                   "data": "-",
+                  "lookahead": [
+                    45,
+                    45
+                  ],
                   "type": "STRING"
                 }
+              ],
+              "lookahead": [
+                43,
+                43,
+                45,
+                45
               ],
               "type": "CHOICE"
             },
             {
               "ast": "BUILD",
               "data": "Product",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
               "type": "CALL"
             }
           ],
@@ -146,26 +168,20 @@
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          40,
-          40,
-          48,
-          57
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         40,
         40,
         48,
         57
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
     "type": "RULE"
   },
   "Value": {
@@ -179,13 +195,10 @@
             48,
             57
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              48,
-              57
-            ]
-          },
+          "lookahead": [
+            48,
+            57
+          ],
           "max": 9223372036854775807,
           "min": 1,
           "type": "RANGE"
@@ -196,56 +209,54 @@
             {
               "ast": "VOID",
               "data": "(",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  40,
-                  40
-                ]
-              },
+              "lookahead": [
+                40,
+                40
+              ],
               "type": "STRING"
             },
             {
               "ast": "BUILD",
               "data": "Expr",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
               "type": "CALL"
             },
             {
               "ast": "VOID",
               "data": ")",
+              "lookahead": [
+                41,
+                41
+              ],
               "type": "STRING"
             }
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              40,
-              40
-            ]
-          },
+          "lookahead": [
+            40,
+            40
+          ],
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          40,
-          40,
-          48,
-          57
-        ]
-      },
-      "type": "CHOICE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         40,
         40,
         48,
         57
-      ]
+      ],
+      "type": "CHOICE"
     },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
     "type": "RULE"
   }
 }
