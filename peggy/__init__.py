@@ -6,6 +6,8 @@ from importlib import resources
 
 import jsonschema
 
+from .analysis import mutually_recursive_rules
+
 grammar_schema = json.loads(
     resources.files(__name__).joinpath('grammar.json').read_text('utf-8')
 )
@@ -112,6 +114,7 @@ class Peggy:
 		self._debug = debug
 
 		self.check_rules()
+		self._recursive = mutually_recursive_rules(grammar)
 
 	def check_rules(self):
 		"""
@@ -281,8 +284,6 @@ class Peggy:
 
 	def push_rule(self, step, rule, position):
 		key = (rule, position)
-		if key in self._memoize:
-			return self._memoize[key]
 		if key in self._active:
 			# Left recursion: use the best match found so far. Whatever is being
 			# matched since then depends on it, and must not be memoized.
@@ -291,6 +292,13 @@ class Peggy:
 			for call in self._calls[index + 1:]:
 				call['dependent'] = True
 			return self._calls[index]['best']
+		if key in self._memoize and not any(
+		    (other, position) in self._active
+		    for other in self._recursive[rule]
+		):
+			# Otherwise, the memoized result was found by matching this other
+			# rule from scratch, instead of using its best match so far.
+			return self._memoize[key]
 		state = self.state_init(step, position)
 		self._active[key] = len(self._calls)
 		self._calls.append(
