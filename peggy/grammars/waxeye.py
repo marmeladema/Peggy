@@ -1,6 +1,6 @@
 import peggy
 from .modifiers import predicate, repeat
-from .text import char2code, literal2text
+from .text import char2code, identifier2text, literal2text
 
 
 def range2json(ast, data, unit):
@@ -19,10 +19,11 @@ def range2json(ast, data, unit):
 
 def unit2json(ast, data):
 	unit = {'ast': 'BUILD'}
-	prefix = ''
-	if ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
+	prefixes = []
+	while ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'Prefix':
-		prefix = peggy.astdata(ast['children'][0], data)
+		# the node also covers the following whitespaces and comments
+		prefixes.append(peggy.astdata(ast['children'][0], data)[0])
 		ast['children'].pop(0)
 
 	if ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
@@ -38,8 +39,7 @@ def unit2json(ast, data):
 	elif ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'Identifier':
 		unit['type'] = 'CALL'
-		unit['data'] = peggy.astdata(ast['children'][0],
-		                             data).strip().split()[0]
+		unit['data'] = identifier2text(ast['children'][0], data)
 	elif ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'CharClass':
 		unit['type'] = 'RANGE'
@@ -54,7 +54,8 @@ def unit2json(ast, data):
 	else:
 		unit = node2json(ast['children'][0], data)
 
-	if prefix:
+	# the closest prefix applies first
+	for prefix in reversed(prefixes):
 		if prefix in ('*', '+', '?'):
 			unit = repeat(unit, prefix)
 		elif prefix in ('&', '!'):
@@ -131,7 +132,7 @@ def grammar2json(ast, data):
 		arrow = definition['children'][1]
 		#print(peggy.astdata(identifier,data),peggy.astdata(arrow,data))
 		assert (arrow['step']['type'] == 'CALL')
-		rule = peggy.astdata(identifier, data).strip().split()[0]
+		rule = identifier2text(identifier, data)
 		g[rule] = {
 		    'type': 'RULE',
 		    'ast': {

@@ -65,6 +65,24 @@ class TestRepeat(unittest.TestCase):
 		self.check("S = !'a'+ .", 'a', None, 'pegjs')
 		self.check("S = (!'a')? 'a'", 'a', 1, 'pegjs')
 
+	def test_combined_prefixes(self):
+		self.check("S <- *:'a' 'b'", 'aab', 3)
+		self.check("S <- ?!'a' 'a'", 'a', 1)
+		self.check("S <- !&'a' .", 'b', 1)
+		self.check("S <- !&'a' .", 'a', None)
+		self.check("S <- !!'a' .", 'a', 1)
+		self.check("S = !&'a' .", 'b', 1, 'pegjs')
+		self.check("S = !&'a' .", 'a', None, 'pegjs')
+		self.check("S = !$'a'+ .", 'b', 1, 'pegjs')
+		self.assertEqual(self.children("S <- *A\nA <- 'a'", 'aa'), ['a', 'a'])
+		self.assertEqual(self.children("S <- *:A\nA <- 'a'", 'aa'), [])
+		self.assertEqual(self.children("S <- :*A\nA <- 'a'", 'aa'), [])
+
+	def test_space_after_prefix(self):
+		self.check("S <- * 'a'", 'aa', 2)
+		self.check("S <- * : 'a'", 'aa', 2)
+		self.check("S <- ! # note\n 'a' .", 'b', 1)
+
 	def test_incomplete_iteration_is_dropped(self):
 		source = "S <- *(Item ',') Item\nItem <- [0-9]"
 		self.assertEqual(self.children(source, '1,2,3'), ['1', '2', '3'])
