@@ -260,89 +260,101 @@ class Peggy:
 		else:
 			return 0
 
-	def push(self, step, memoize = None):
+	def push(self, step, rule = None):
+		"""
+		Start to match a step, which is the content of `rule` if there is one.
+		"""
 		if len(self._stack) >= 10240:
 			raise RuntimeError('stack is too deep')
-		state = None
 		position = self.position()
-		lookahead = (
-		    'lookahead' not in step or position >= len(self._input)
-		    or ord(self._input[position]) in Range(step['lookahead'])
-		)
-		if lookahead and memoize is not None and self._stack and self._stack[
-		    -1]['step']['type'] == 'CALL':
-			rule = self._stack[-1]['step']['data']
-			if rule not in memoize:
-				memoize[rule] = {}
-			if position in memoize[rule]:
-				state = memoize[rule][position]
-				if state['error'] is None:
-					if self._debug:
-						print('recursive rule {} detected'.format(rule))
-					state = self.state_init(step, position, error = True)
-					memoize[rule][position] = state
-					self._recstack.append(state)
-				elif self._recstack and position == self._recstack[-1][
-				    'position'] and state is not self._recstack[-1]:
-					if self._debug:
-						print('recursive rule {} retry'.format(rule))
-					state = self.state_init(step, position)
-					#raise RuntimeError('left recursive rule {} at {}'.format(rule, position))
-			else:
-				state = self.state_init(step, position)
-				memoize[rule][position] = state
+		if (
+		    'lookahead' in step and position < len(self._input)
+		    and ord(self._input[position]) not in Range(step['lookahead'])
+		):
+			state = self.state_init(step, position, error = True)
+		elif rule is not None:
+			state = self.push_rule(step, rule, position)
 		else:
-			state = self.state_init(
-			    step, position, error = None if lookahead else True
-			)
+			state = self.state_init(step, position)
 		self._stack.append(state)
 		return state
 
-	def pop(self, memoize = None):
-		state = self._stack.pop()
-		position = state['position']
-		if self._recstack and position == self._recstack[-1][
-		    'position'] and self._stack and self._stack[-1]['step'][
-		        'type'] == 'CALL':
-			rule = self._stack[-1]['step']['data']
-			if position not in memoize.get(rule, {}):
-				# rejected by its lookahead, thus never memoized
-				return state
-			if memoize[rule][position] is not state:
-				if state['error'] is False and state['length'] > memoize[rule][
-				    position]['length']:
-					if memoize[rule][position] is self._recstack[-1]:
-						self._recstack[-1] = state
-						self.push(state['step'])
-						memoize[rule][position] = state
-						if self._debug:
-							print('increase rule {} bound'.format(rule))
-						return self._last_state
-					memoize[rule][position] = state
-				else:
-					if memoize[rule][position] is self._recstack[-1]:
-						self._recstack.pop()
-					state = memoize[rule][position]
+	def push_rule(self, step, rule, position):
+		key = (rule, position)
+		if key in self._memoize:
+			return self._memoize[key]
+		if key in self._active:
+			# Left recursion: use the best match found so far. Whatever is being
+			# matched since then depends on it, and must not be memoized.
+			index = self._active[key]
+			self._calls[index]['recursive'] = True
+			for call in self._calls[index + 1:]:
+				call['dependent'] = True
+			return self._calls[index]['best']
+		state = self.state_init(step, position)
+		self._active[key] = len(self._calls)
+		self._calls.append(
+		    {
+		        'key': key,
+		        'state': state,
+		        'best': self.state_init(step, position, error = True),
+		        'recursive': False,
+		        'dependent': False,
+		    }
+		)
 		return state
+
+	def pop(self):
+		state = self._stack.pop()
+		if not self._calls or state is not self._calls[-1]['state']:
+			return state
+		call = self._calls[-1]
+		best = call['best']
+		if state['error'] is False and (
+		    best['error'] or state['length'] > best['length']
+		):
+			call['best'] = state
+			if call['recursive']:
+				# try to find a longer match based on this one
+				call['recursive'] = False
+				call['state'] = self.state_init(state['step'], state['position'])
+				self._stack.append(call['state'])
+				return self._last_state
+		self._calls.pop()
+		del self._active[call['key']]
+		if not call['dependent']:
+			self._memoize[call['key']] = call['best']
+		return call['best']
 
 	def parse(self, input, name):
 		if name not in self._grammar:
 			raise ValueError('Undefined rule: {}'.format(name))
 		self._stack = []
-		self._recstack = []
-		self._count = 0
+		# rules being matched, and the index of each of them by name and position
+		self._calls = []
+		self._active = {}
 		self._memoize = {}
+		self._count = 0
+		self._error = None
 		self._input = input
-		self.push(
-		    {
-		        'type': 'CALL',
-		        'data': name,
-		        'ast': 'BUILD',
-		    },
-		    memoize = self._memoize
-		)
+		try:
+			return self.run(input, name)
+		finally:
+			# all of this grows with the input, and is useless from now on
+			self._stack = None
+			self._calls = None
+			self._active = None
+			self._memoize = None
+			self._input = None
+			self._last_state = None
+
+	def run(self, input, name):
+		self.push({
+		    'type': 'CALL',
+		    'data': name,
+		    'ast': 'BUILD',
+		})
 		self._last_state = self.state_init({'ast': 'VOID', 'type': 'CALL'}, 0)
-		n = 0
 		while len(self._stack) > 0:
 			position = self.position()
 			head = self._stack[-1]
@@ -384,8 +396,8 @@ class Peggy:
 					print('lookahead: EOF')
 				print('stack length:', len(self._stack))
 				pprint.pprint({'stack': self._stack})
-				print('recstack length:', len(self._recstack))
-				pprint.pprint({'recstack': self._recstack})
+				print('calls length:', len(self._calls))
+				pprint.pprint({'calls': self._calls})
 				pprint.pprint({'last_state': self._last_state})
 
 			if head['error'] is None:
@@ -458,8 +470,7 @@ class Peggy:
 							head['index'] = 0
 					else:
 						next_state = self.push(
-						    self._grammar[rule]['data'],
-						    memoize = self._memoize
+						    self._grammar[rule]['data'], rule = rule
 						)
 						if ast_priority[self._grammar[rule]['ast']
 						                ] > ast_priority[head['ast']]:
@@ -537,7 +548,7 @@ class Peggy:
 						else:
 							head['error'] = None
 				if self._stack[-1]['error'] is not None:
-					self._last_state = self.pop(memoize = self._memoize)
+					self._last_state = self.pop()
 			self._count += 1
 		return self._last_state
 

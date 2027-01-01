@@ -1,0 +1,127 @@
+import contextlib
+import io
+import unittest
+
+import peggy
+import peggy.grammars
+
+
+def convert(source):
+	ast = peggy.grammars.parse('waxeye', source)
+	assert not ast['error'] and ast['length'] == len(source)
+	return peggy.grammars.convert('waxeye', source, ast)
+
+
+def tree(ast, data):
+	"""
+	Text of a node without any child, or its name followed by its children.
+	"""
+	if not ast['children']:
+		return peggy.astdata(ast, data)
+	children = ' '.join(tree(child, data) for child in ast['children'])
+	return '{}({})'.format(ast['step']['data'], children)
+
+
+class TestLeftRecursion(unittest.TestCase):
+	def check(self, source, data, expected, length = None):
+		"""
+		Check the tree of rule S, and that it covers the whole input unless a
+		length is given.
+		"""
+		with self.subTest(source = source, data = data):
+			ast = convert(source).parse(data, 'S')
+			self.assertFalse(ast['error'])
+			if length is None:
+				length = len(data)
+			self.assertEqual(ast['length'], length)
+			self.assertEqual(tree(ast['nodes'][0], data), expected)
+
+	def test_empty_match(self):
+		self.check("S <- S B | !'a'\nB <- 'b'", 'bb', 'S(S(b) b)')
+		self.check("S <- S B | ?'a'\nB <- 'b'", 'bb', 'S(S(b) b)')
+		self.check("S <- S B | ?'a'\nB <- 'b'", 'abb', 'S(S(a b) b)')
+		self.check("S <- S B | ?'a'\nB <- 'b'", 'c', '', 0)
+
+	def test_failure(self):
+		self.assertTrue(convert("S <- S 'b' | 'a'").parse('b', 'S')['error'])
+		self.assertTrue(convert("S <- S").parse('a', 'S')['error'])
+		self.assertTrue(convert("S <- A\nA <- S | A").parse('a', 'S')['error'])
+
+	def test_precedence_and_associativity(self):
+		source = '\n'.join(
+		    (
+		        "S <- S [+\\-] T | T",
+		        "T <- T [*/] F | F",
+		        "F <- '(' S ')' | N",
+		        "N <- [0-9]",
+		    )
+		)
+		for data, expected in (
+		    ('1', 'S(T(F(1)))'),
+		    ('1-2-3', 'S(S(S(T(F(1))) T(F(2))) T(F(3)))'),
+		    ('1+2*3', 'S(S(T(F(1))) T(T(F(2)) F(3)))'),
+		    ('1*2+3', 'S(S(T(T(F(1)) F(2))) T(F(3)))'),
+		    ('1*(2+3)', 'S(T(T(F(1)) F(S(S(T(F(2))) T(F(3))))))'),
+		):
+			self.check(source, data, expected)
+		self.check(source, '1+2*', 'S(S(T(F(1))) T(F(2)))', 3)
+
+	def test_indirect(self):
+		source = '\n'.join(
+		    (
+		        "S <- Call | Index | Name",
+		        "Call <- S '()'",
+		        "Index <- S '[]'",
+		        "Name <- [a-z]",
+		    )
+		)
+		self.check(source, 'f()[]()', 'S(Call(S(Index(S(Call(S(f)))))))')
+		self.check(source, 'f[][]', 'S(Index(S(Index(S(f)))))')
+
+	def test_several_recursive_rules(self):
+		self.check(
+		    "S <- A | 'x'\nA <- A 'a' | S 'b'", 'xbab', 'S(A(S(A(A(x)))))'
+		)
+		self.check(
+		    "S <- S '+' P | P\nP <- P '.' | S '!' | [0-9]", '1.!+2.',
+		    'S(S(P(S(P(1)))) P(2))'
+		)
+
+	def test_deep_nesting(self):
+		# the number of iterations must not explode with the depth
+		parser = convert("S <- S '+' T | T\nT <- T '*' F | F\nF <- '(' S ')' | '1'")
+		counts = []
+		for depth in (20, 40):
+			data = '(' * depth + '1' + ')' * depth
+			self.assertEqual(parser.parse(data, 'S')['length'], len(data))
+			counts.append(parser._count)
+		self.assertLess(counts[1], counts[0] * 2.5)
+
+
+class TestState(unittest.TestCase):
+	def test_released(self):
+		parser = convert("S <- 'a' S | 'b'")
+		for data in ('aab', 'aac'):
+			parser.parse(data, 'S')
+			for name in ('_memoize', '_calls', '_active', '_stack', '_input'):
+				self.assertIsNone(getattr(parser, name))
+
+	def test_released_after_exception(self):
+		parser = convert("S <- 'a' S | 'b'")
+		with self.assertRaises(RuntimeError):
+			parser.parse('a' * 10000, 'S')
+		self.assertIsNone(parser._memoize)
+		self.assertEqual(parser.parse('aab', 'S')['length'], 3)
+
+	def test_error_is_reset(self):
+		parser = convert("S <- A B\nA <- 'a'\nB <- 'b'")
+		parser.parse('ac', 'S')
+		self.assertEqual(parser._error['position'], 1)
+		parser.parse('c', 'S')
+		self.assertEqual(parser._error['position'], 0)
+
+	def test_debug(self):
+		parser = convert("S <- S 'b' | 'a'")
+		parser._debug = True
+		with contextlib.redirect_stdout(io.StringIO()):
+			self.assertEqual(parser.parse('ab', 'S')['length'], 2)
