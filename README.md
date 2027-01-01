@@ -37,6 +37,24 @@ one of its rules:
 input file, `peggyparse` reads standard input. Its exit status is 0 only if the
 whole input was parsed.
 
+Operator precedence
+-------------------
+Use one rule per level of precedence, from the loosest to the tightest. Recurse
+on the left for operators which are grouped to the left, and on the right for the
+others:
+
+    Sum     <- Sum [+\-] Product | Product
+    Product <- Product [*/] Power | Power
+    Power   <- Value '^' Power | Value
+    Value   <- '(' Sum ')' | +[0-9]
+
+`1-2-3*4` is then parsed as `(1-2)-(3*4)`, and `2^3^2` as `2^(3^2)`. See
+`tests/grammars/calc_prec.peg` for a complete example.
+
+Avoid rules which call themselves at both ends, such as `S <- S '-' S | N`: they do
+not tell how to group operators, and Peggy always groups them to the right.
+`peggyconv` warns about them.
+
 Testing
 -------
     $ .venv/bin/python -m unittest

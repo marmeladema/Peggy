@@ -1,5 +1,6 @@
 import argparse
 import sys
+import warnings
 from pathlib import Path
 
 import peggy
@@ -41,7 +42,11 @@ def main(cmdline = None):
 	if args.debug:
 		peggy.astprint(ast['nodes'][0], data)
 
-	pparser = peggy.grammars.convert(args.input, data, ast)
+	with warnings.catch_warnings(record = True) as caught:
+		warnings.simplefilter('always')
+		pparser = peggy.grammars.convert(args.input, data, ast)
+	for warning in caught:
+		print('Warning: {}'.format(warning.message), file = sys.stderr)
 	output = pparser.json(indent = 2, sort_keys = True) + '\n'
 	if args.output is None:
 		sys.stdout.write(output)

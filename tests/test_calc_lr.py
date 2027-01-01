@@ -2,6 +2,7 @@ import os
 import json
 
 import peggy
+from peggy.analysis import AmbiguityWarning
 from . import util
 
 peg_path = os.path.join(os.path.dirname(__file__), 'grammars', 'calc_lr.peg')
@@ -13,7 +14,7 @@ with open(json_path) as json_fd:
 
 class TestCalcLR(util.PeggyTestCase):
 	def test_idempotence(self):
-		with open(peg_path) as peg_fd, open(json_path) as json_fd:
+		with open(peg_path) as peg_fd, self.assertWarns(AmbiguityWarning):
 			return self.idempotence('waxeye', peg_fd.read(), grammar)
 
 	def test_simple_ok(self):

@@ -1,0 +1,378 @@
+{
+  "Number": {
+    "ast": "BUILD",
+    "data": {
+      "ast": "VOID",
+      "data": [
+        48,
+        57
+      ],
+      "lookahead": [
+        48,
+        57
+      ],
+      "max": 9223372036854775807,
+      "min": 1,
+      "type": "RANGE"
+    },
+    "lookahead": [
+      48,
+      57
+    ],
+    "type": "RULE"
+  },
+  "Power": {
+    "ast": "BUILD",
+    "data": {
+      "ast": "SKIP",
+      "data": [
+        {
+          "ast": "SKIP",
+          "data": [
+            {
+              "ast": "BUILD",
+              "data": "Value",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
+              "type": "CALL"
+            },
+            {
+              "ast": "VOID",
+              "data": "^",
+              "lookahead": [
+                94,
+                94
+              ],
+              "type": "STRING"
+            },
+            {
+              "ast": "BUILD",
+              "data": "Power",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
+              "type": "CALL"
+            }
+          ],
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
+          "type": "SEQUENCE"
+        },
+        {
+          "ast": "BUILD",
+          "data": "Value",
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
+          "type": "CALL"
+        }
+      ],
+      "lookahead": [
+        40,
+        40,
+        48,
+        57
+      ],
+      "type": "CHOICE"
+    },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
+    "type": "RULE"
+  },
+  "Product": {
+    "ast": "BUILD",
+    "data": {
+      "ast": "SKIP",
+      "data": [
+        {
+          "ast": "SKIP",
+          "data": [
+            {
+              "ast": "BUILD",
+              "data": "Product",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
+              "type": "CALL"
+            },
+            {
+              "ast": "BUILD",
+              "data": "ProductOp",
+              "lookahead": [
+                42,
+                42,
+                47,
+                47
+              ],
+              "type": "CALL"
+            },
+            {
+              "ast": "BUILD",
+              "data": "Power",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
+              "type": "CALL"
+            }
+          ],
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
+          "type": "SEQUENCE"
+        },
+        {
+          "ast": "BUILD",
+          "data": "Power",
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
+          "type": "CALL"
+        }
+      ],
+      "lookahead": [
+        40,
+        40,
+        48,
+        57
+      ],
+      "type": "CHOICE"
+    },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
+    "type": "RULE"
+  },
+  "ProductOp": {
+    "ast": "BUILD",
+    "data": {
+      "ast": "VOID",
+      "data": [
+        42,
+        42,
+        47,
+        47
+      ],
+      "lookahead": [
+        42,
+        42,
+        47,
+        47
+      ],
+      "type": "RANGE"
+    },
+    "lookahead": [
+      42,
+      42,
+      47,
+      47
+    ],
+    "type": "RULE"
+  },
+  "Sum": {
+    "ast": "BUILD",
+    "data": {
+      "ast": "SKIP",
+      "data": [
+        {
+          "ast": "SKIP",
+          "data": [
+            {
+              "ast": "BUILD",
+              "data": "Sum",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
+              "type": "CALL"
+            },
+            {
+              "ast": "BUILD",
+              "data": "SumOp",
+              "lookahead": [
+                43,
+                43,
+                45,
+                45
+              ],
+              "type": "CALL"
+            },
+            {
+              "ast": "BUILD",
+              "data": "Product",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
+              "type": "CALL"
+            }
+          ],
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
+          "type": "SEQUENCE"
+        },
+        {
+          "ast": "BUILD",
+          "data": "Product",
+          "lookahead": [
+            40,
+            40,
+            48,
+            57
+          ],
+          "type": "CALL"
+        }
+      ],
+      "lookahead": [
+        40,
+        40,
+        48,
+        57
+      ],
+      "type": "CHOICE"
+    },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
+    "type": "RULE"
+  },
+  "SumOp": {
+    "ast": "BUILD",
+    "data": {
+      "ast": "VOID",
+      "data": [
+        43,
+        43,
+        45,
+        45
+      ],
+      "lookahead": [
+        43,
+        43,
+        45,
+        45
+      ],
+      "type": "RANGE"
+    },
+    "lookahead": [
+      43,
+      43,
+      45,
+      45
+    ],
+    "type": "RULE"
+  },
+  "Value": {
+    "ast": "BUILD",
+    "data": {
+      "ast": "SKIP",
+      "data": [
+        {
+          "ast": "SKIP",
+          "data": [
+            {
+              "ast": "VOID",
+              "data": "(",
+              "lookahead": [
+                40,
+                40
+              ],
+              "type": "STRING"
+            },
+            {
+              "ast": "BUILD",
+              "data": "Sum",
+              "lookahead": [
+                40,
+                40,
+                48,
+                57
+              ],
+              "type": "CALL"
+            },
+            {
+              "ast": "VOID",
+              "data": ")",
+              "lookahead": [
+                41,
+                41
+              ],
+              "type": "STRING"
+            }
+          ],
+          "lookahead": [
+            40,
+            40
+          ],
+          "type": "SEQUENCE"
+        },
+        {
+          "ast": "BUILD",
+          "data": "Number",
+          "lookahead": [
+            48,
+            57
+          ],
+          "type": "CALL"
+        }
+      ],
+      "lookahead": [
+        40,
+        40,
+        48,
+        57
+      ],
+      "type": "CHOICE"
+    },
+    "lookahead": [
+      40,
+      40,
+      48,
+      57
+    ],
+    "type": "RULE"
+  }
+}

@@ -1,0 +1,7 @@
+Sum       <- Sum SumOp Product | Product
+Product   <- Product ProductOp Power | Power
+Power     <- Value '^' Power | Value
+Value     <- '(' Sum ')' | Number
+Number    <- +[0-9]
+SumOp     <- [+\-]
+ProductOp <- [*/]
