@@ -1,60 +1,62 @@
+import functools
+
 import peggy
 from .text import unescape
 
 
-def object2json(ast, data):
-	assert (ast['step']['type'] == 'CALL')
-	assert (ast['step']['data'] == 'Object')
-	node = {}
-	for member in ast['children']:
-		assert (member['step']['type'] == 'CALL')
-		assert (member['step']['data'] == 'Member')
-		assert (len(member['children']) == 2)
-		assert (member['children'][0]['step']['type'] == 'CALL')
-		assert (member['children'][0]['step']['data'] == 'String')
-		key = node2json(member['children'][0], data)
-		value = node2json(member['children'][1], data)
-		node[key] = value
-	return node
-
-
-def array2json(ast, data):
-	assert (ast['step']['type'] == 'CALL')
-	assert (ast['step']['data'] == 'Array')
-	node = []
-	for item in ast['children']:
-		node.append(node2json(item, data))
-	return node
+def scalar2json(ast, data):
+	text = peggy.astdata(ast, data)
+	if ast['step']['data'] == 'String':
+		assert (text[0] == '"' and text[-1] == '"')
+		return unescape(text[1:-1])
+	elif ast['step']['data'] == 'Number':
+		try:
+			return int(text)
+		except ValueError:
+			return float(text)
+	elif ast['step']['data'] == 'Literal':
+		if text == 'true':
+			return True
+		elif text == 'false':
+			return False
+		elif text == 'null':
+			return None
+		else:
+			raise RuntimeError('Invalid literal {}'.format(text))
+	else:
+		raise RuntimeError('Invalid node type {}'.format(ast['step']['data']))
 
 
 def node2json(ast, data):
-	assert (ast['step']['type'] == 'CALL')
-	if ast['step']['data'] == 'Object':
-		return object2json(ast, data)
-	elif ast['step']['data'] == 'Array':
-		return array2json(ast, data)
-	elif ast['step']['data'] == 'String':
-		str = peggy.astdata(ast, data)
-		assert (str[0] == '"' and str[-1] == '"')
-		return unescape(str[1:-1])
-	elif ast['step']['data'] == 'Number':
-		num = peggy.astdata(ast, data)
-		try:
-			return int(num)
-		except:
-			return float(num)
-	elif ast['step']['data'] == 'Literal':
-		literal = peggy.astdata(ast, data)
-		if literal == 'true':
-			return True
-		elif literal == 'false':
-			return False
-		elif literal == 'null':
-			return None
+	# Not recursive, as values can be nested deeper than what Python allows:
+	# objects and arrays are stored while still empty, and filled afterwards.
+	result = []
+	# nodes to convert, along with the function which stores their value
+	todo = [(ast, result.append)]
+	while todo:
+		node, store = todo.pop()
+		assert (node['step']['type'] == 'CALL')
+		children = []
+		if node['step']['data'] == 'Object':
+			value = {}
+			for member in node['children']:
+				assert (member['step']['type'] == 'CALL')
+				assert (member['step']['data'] == 'Member')
+				key, item = member['children']
+				assert (key['step']['data'] == 'String')
+				key = scalar2json(key, data)
+				children.append(
+				    (item, functools.partial(value.__setitem__, key))
+				)
+		elif node['step']['data'] == 'Array':
+			value = []
+			for item in node['children']:
+				children.append((item, value.append))
 		else:
-			raise RuntimeError('Invalid literal {}'.format(literal))
-	else:
-		raise RuntimeError('Invalid node type {}'.format(ast['step']['data']))
+			value = scalar2json(node, data)
+		store(value)
+		todo.extend(reversed(children))
+	return result[0]
 
 
 def grammar2json(ast, data):

@@ -140,8 +140,6 @@ class Peggy:
 		"""
 		Start to match a step, which is the content of `rule` if there is one.
 		"""
-		if len(self._stack) >= 10240:
-			raise RuntimeError('stack is too deep')
 		position = self.position()
 		if (
 		    'lookahead' in step and position < len(self._input)
@@ -439,17 +437,21 @@ def astdata(ast, data):
 
 
 def astprint(state, data, indent = 0):
-	name = ''
-	if indent:
-		name += '   ' * (indent - 1) + '+--'
-	name += state['step']['type']
-	if 'data' in state['step']:
-		name += ':' + str(state['step']['data'])
-	name += '[' + str(state['position']
-	                  ) + ':' + str(state['position'] + state['length']) + ']'
-	if not state['children']:
-		name += '<' + repr(astdata(state, data)) + '>'
-	print(name)
-	count = 1
-	for child in state['children']:
-		astprint(child, data, indent = indent + 1)
+	# not recursive, as trees can be deeper than what Python allows
+	todo = [(state, indent)]
+	while todo:
+		state, indent = todo.pop()
+		name = ''
+		if indent:
+			name += '   ' * (indent - 1) + '+--'
+		name += state['step']['type']
+		if 'data' in state['step']:
+			name += ':' + str(state['step']['data'])
+		name += '[{}:{}]'.format(
+		    state['position'], state['position'] + state['length']
+		)
+		if not state['children']:
+			name += '<' + repr(astdata(state, data)) + '>'
+		print(name)
+		for child in reversed(state['children']):
+			todo.append((child, indent + 1))
