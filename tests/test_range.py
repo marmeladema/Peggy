@@ -1,3 +1,6 @@
+import copy
+import pickle
+
 import peggy
 from . import util
 
@@ -48,3 +51,25 @@ class TestRange(util.PeggyTestCase):
 		self.assertIn(6, r)
 		self.assertIn(7, r)
 		self.assertNotIn(8, r)
+
+	def test_copy(self):
+		copies = {
+		    'copy.copy': copy.copy,
+		    'copy.deepcopy': copy.deepcopy,
+		    'copy method': lambda r: r.copy(),
+		}
+		for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+			copies['pickle {}'.format(protocol)] = (
+			    lambda r, protocol = protocol:
+			    pickle.loads(pickle.dumps(r, protocol))
+			)
+		for name, func in copies.items():
+			for data in ([], [48, 57], [1, 1, 3, 7, 9, 0xFFFF]):
+				with self.subTest(name = name, data = data):
+					r = peggy.Range(data)
+					c = func(r)
+					self.assertIs(type(c), peggy.Range)
+					self.assertEqual(c, data)
+					# the copy is independent
+					c.add(0x10000, 0x10001)
+					self.assertEqual(r, data)

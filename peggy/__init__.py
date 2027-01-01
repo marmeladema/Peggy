@@ -18,6 +18,14 @@ ast_priority = {
 
 
 class Range(list):
+	def __reduce__(self):
+		# By default, copy and pickle rebuild lists by appending their items,
+		# but append() expects characters and not the bounds of intervals.
+		return type(self), (list(self), )
+
+	def copy(self):
+		return type(self)(self)
+
 	def append(self, c):
 		assert (len(self) % 2 == 0)
 		for i in range(0, len(self), 2):
