@@ -1,6 +1,7 @@
 import contextlib
 import io
 import unittest
+import unittest.mock
 
 import peggy
 import peggy.grammars
@@ -128,8 +129,9 @@ class TestState(unittest.TestCase):
 
 	def test_released_after_exception(self):
 		parser = convert("S <- 'a' S | 'b'")
-		with self.assertRaises(RuntimeError):
-			parser.parse('a' * 10000, 'S')
+		with unittest.mock.patch.object(parser, 'pop', side_effect = MemoryError):
+			with self.assertRaises(MemoryError):
+				parser.parse('aab', 'S')
 		self.assertIsNone(parser._memoize)
 		self.assertEqual(parser.parse('aab', 'S')['length'], 3)
 
