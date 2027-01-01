@@ -80,6 +80,12 @@ class TestECMAScript(unittest.TestCase):
 		    'f(a b)',
 		    'if (a b',
 		    'var if',
+		    'throw',
+		    'throw;',
+		    'throw\na',
+		    'throw /*\n*/ a',
+		    'a /* */ b',
+		    'a /* */ /* */ b',
 		    'var 1a',
 		    "'a\n'",
 		    '/* a',
@@ -158,9 +164,29 @@ class TestECMAScript(unittest.TestCase):
 		    'ForUpdate(PostfixExpr(d, PostfixOp:++)), '
 		    'LeftHandSideExpr(e, Arguments:()))'
 		)
-		self.check(
-		    'return\na', 'ReturnStatement:return\n, a'
-		)
+		self.check('a\n: b', 'LabelledStatement(a, b)')
+		self.check('a ? b\n: c', 'ConditionalExpr(a, b, c)')
+
+	def test_semicolon_insertion(self):
+		for blank in ('\n', ' \r\n', ' // c\n', '/*\n*/', ' /* */ /*\n*/ /* */ '):
+			for data, count in (
+			    ('a{}b', 2),
+			    ('a{}++b', 2),
+			    ('return{}a', 2),
+			    ('break{}a', 2),
+			    ('throw a{}b', 2),
+			    ('a{};', 1),
+			    ('a{}+ b', 1),
+			    ('a{}(b)', 1),
+			    ('if (a) b{}else c', 1),
+			):
+				data = data.format(blank)
+				with self.subTest(data = data):
+					ast = self.parser.parse(data, 'Program')
+					self.assertEqual(ast['length'], len(data))
+					self.assertEqual(
+					    len(ast['nodes'][0]['children']), count
+					)
 
 
 if __name__ == '__main__':

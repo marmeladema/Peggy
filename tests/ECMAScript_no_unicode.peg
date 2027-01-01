@@ -30,9 +30,11 @@ UseStrictDirective <=
 
 # Statements
 
+# a label comes before expressions, which could end at a newline between the label and its colon
 Statement <= Block
   | VariableStatement
   | EmptyStatement
+  | LabelledStatement
   | ExprStatement
   | IfStatement
   | IterationStatement
@@ -40,7 +42,6 @@ Statement <= Block
   | BreakStatement
   | ReturnStatement
   | WithStatement
-  | LabelledStatement
   | SwitchStatement
   | ThrowStatement
   | TryStatement
@@ -120,7 +121,7 @@ DefaultClause <-
   ?S DefaultTok ?S ":" *(?S Statement)
 
 ThrowStatement <-
-  ThrowTok ?SnoLB (EOSnoLB | Expr EOS)
+  ThrowTok ?SnoLB Expr EOS
 
 TryStatement <=
   TryTok ?S Block ?S (Catch ?S ?Finally | Finally)
@@ -456,13 +457,16 @@ S <: +( WhiteSpace | LineTerminatorSequence | Comment )
 
 SnoLB <: +( WhiteSpace | SingleLineComment | MultiLineCommentNoLB )
 
+# SnoLB skips the comments without newlines: the one which may follow has some, and counts as a newline
 EOS <: ?S ";"
  | ?SnoLB LineTerminatorSequence
+ | ?SnoLB MultiLineComment
  | ?SnoLB &("}")
  | ?S EOF
 
 EOSnoLB <: ?SnoLB ";"
  | ?SnoLB LineTerminatorSequence
+ | ?SnoLB MultiLineComment
  | ?SnoLB &("}")
  | ?SnoLB EOF
 
