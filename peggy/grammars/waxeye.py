@@ -1,5 +1,5 @@
 import peggy
-import sys
+from .modifiers import predicate, repeat
 
 EscapeChar = {
     'a': '\a',
@@ -88,21 +88,10 @@ def unit2json(ast, data):
 		unit = node2json(ast['children'][0], data)
 
 	if prefix:
-		if prefix == '*':
-			unit['min'] = 0
-			unit['max'] = sys.maxsize
-		elif prefix == '+':
-			unit['min'] = 1
-			unit['max'] = sys.maxsize
-		elif prefix == '?':
-			unit['min'] = 0
-			unit['max'] = 1
-		elif prefix == '&':
-			unit['predicate'] = True
-			unit['ast'] = 'VOID'
-		elif prefix == '!':
-			unit['predicate'] = False
-			unit['ast'] = 'VOID'
+		if prefix in ('*', '+', '?'):
+			unit = repeat(unit, prefix)
+		elif prefix in ('&', '!'):
+			unit = predicate(unit, prefix)
 		elif prefix == ':':
 			unit['ast'] = 'VOID'
 		else:

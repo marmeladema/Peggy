@@ -1,5 +1,5 @@
 import peggy
-import sys
+from .modifiers import predicate, repeat
 
 EscapeChar = {
     'a': '\a',
@@ -111,36 +111,25 @@ def unit2json(ast, data):
 		suffix = peggy.astdata(ast['children'][0], data)
 		ast['children'].pop(0)
 
-	if prefix:
-		if prefix == '&':
-			unit['predicate'] = True
-			unit['ast'] = 'VOID'
-		elif prefix == '!':
-			unit['predicate'] = False
-			unit['ast'] = 'VOID'
-		elif prefix == '$':
-			pass
-		else:
-			raise NotImplementedError(
-			    'prefix {} not implemented'.format(prefix)
-			)
-
 	if suffix:
-		if suffix == '*':
-			unit['min'] = 0
-			unit['max'] = sys.maxsize
-		elif suffix == '+':
-			unit['min'] = 1
-			unit['max'] = sys.maxsize
-		elif suffix == '?':
-			unit['min'] = 0
-			unit['max'] = 1
+		if suffix in ('*', '+', '?'):
+			unit = repeat(unit, suffix)
 		elif suffix == 'i':
 			assert (unit['type'] == 'STRING')
 			unit['type'] = 'STRINGI'
 		else:
 			raise NotImplementedError(
 			    'suffix {} not implemented'.format(suffix)
+			)
+
+	if prefix:
+		if prefix in ('&', '!'):
+			unit = predicate(unit, prefix)
+		elif prefix == '$':
+			pass
+		else:
+			raise NotImplementedError(
+			    'prefix {} not implemented'.format(prefix)
 			)
 
 	return unit
