@@ -58,3 +58,10 @@ def literal2text(ast, data):
 
 def char2code(ast, data):
 	return ord(unescape(peggy.astdata(ast, data)))
+
+
+def identifier2text(ast, data):
+	"""
+	Name of an identifier, whose node also covers any following comment.
+	"""
+	return re.match('[a-zA-Z0-9_-]+', peggy.astdata(ast, data))[0]

@@ -44,6 +44,13 @@ class TestText(unittest.TestCase):
 		self.check('pegjs', "S = 'a' // it's\n", 'a')
 		self.check('pegjs', 'S = "a" /* b */', 'a')
 
+	def test_identifier_followed_by_comment(self):
+		self.check('waxeye', "S <- B# note\nB <- 'b'", 'B')
+		self.check('waxeye', "S <- B/* x */\nB <- 'b'", 'B')
+		self.check('waxeye', "S# note\n <- 'b'", 'b')
+		self.check('pegjs', "S = B// note\nB = 'b'", 'B')
+		self.check('pegjs', "S/* x */ = B\nB = 'b'", 'B')
+
 	def test_whitespace_literal(self):
 		self.check('waxeye', "S <- ' ' ", ' ')
 		self.check('pegjs', "S = ' ' ", ' ')
