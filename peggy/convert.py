@@ -1,9 +1,9 @@
+import argparse
+import sys
+from pathlib import Path
+
 import peggy
 import peggy.grammars
-import argparse
-import json
-import sys
-import pprint
 
 parser = argparse.ArgumentParser(description = 'Peggy grammar converter')
 parser.add_argument(
@@ -12,20 +12,20 @@ parser.add_argument(
     choices = peggy.grammars.all.keys(),
     help = 'Grammar input format'
 )
-parser.add_argument('grammar', type = open, help = 'Grammar input file')
+parser.add_argument('grammar', type = Path, help = 'Grammar input file')
 parser.add_argument(
     'output',
-    type = lambda s: open(s, 'w+'),
-    default = sys.stdout,
-    nargs = '?'
+    type = Path,
+    nargs = '?',
+    help = 'JSON output file (default: standard output)'
 )
 parser.add_argument('-d', '--debug', action = 'store_true', default = False)
 
 
 def main(cmdline = None):
-	args = parser.parse_args(cmdline or sys.argv[1:])
+	args = parser.parse_args(cmdline)
 
-	data = args.grammar.read()
+	data = args.grammar.read_text('utf-8')
 
 	ast = peggy.grammars.parse(args.input, data, debug = args.debug)
 
@@ -38,10 +38,15 @@ def main(cmdline = None):
 		    'Could only parse {} of {} bytes of input grammar with {} format'.
 		    format(ast['length'], len(data), args.input)
 		)
-	peggy.astprint(ast['nodes'][0], data)
+	if args.debug:
+		peggy.astprint(ast['nodes'][0], data)
 
 	pparser = peggy.grammars.convert(args.input, data, ast)
-	args.output.write(pparser.json(indent = 2, sort_keys = True))
+	output = pparser.json(indent = 2, sort_keys = True) + '\n'
+	if args.output is None:
+		sys.stdout.write(output)
+	else:
+		args.output.write_text(output, 'utf-8')
 
 
 if __name__ == '__main__':

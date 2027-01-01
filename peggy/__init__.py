@@ -1,12 +1,12 @@
 import sys
 import pprint
 import json
-import argparse
-import jsonschema
-import os
+from importlib import resources
 
-grammar_schema = json.load(
-    open(os.path.join(os.path.dirname(__file__), 'grammar.json'), 'r')
+import jsonschema
+
+grammar_schema = json.loads(
+    resources.files(__name__).joinpath('grammar.json').read_text('utf-8')
 )
 
 ast_priority = {
