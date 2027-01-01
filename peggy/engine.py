@@ -35,15 +35,19 @@ class CallFrame:
 	"""
 	A call waiting for the result of its rule.
 
+	`void` tells whether the call is itself inside something whose trees are
+	forgotten.
+
 	The other attributes are only useful if the rule is left-recursive: its `best`
 	result so far, whether it was `used` by the rule itself, and whether the
 	result is `dependent` on the one of another rule still being matched.
 	"""
-	__slots__ = ('node', 'start', 'best', 'used', 'dependent')
+	__slots__ = ('node', 'start', 'void', 'best', 'used', 'dependent')
 
-	def __init__(self, node, start):
+	def __init__(self, node, start, void):
 		self.node = node
 		self.start = start
+		self.void = void
 		self.best = (FAILED, ())
 		self.used = False
 		self.dependent = False
@@ -84,13 +88,17 @@ def run(rules, rule, text, debug = False):
 	# and position
 	calls = []
 	active = {}
-	# results by position, for each rule which is worth it
+	# results by position, for each rule which is worth it: the trees are None if
+	# they were not created
 	caches = [{} if other.retried else None for other in rules.values()]
 	furthest = 0
 	count = 0
 
 	node = Call(rule, Mode.SKIP)
 	position = 0
+	# whether what is being matched is inside something whose trees are forgotten,
+	# in which case none is created
+	void = rule.mode is Mode.VOID
 	while True:
 		# Try to match `node` at `position`. This either sets `end` and `trees`, or
 		# continues with one of the children.
@@ -105,6 +113,7 @@ def run(rules, rule, text, debug = False):
 		elif kind is Call:
 			rule = node.rule
 			cache = caches[rule.index]
+			forget = void or node.mode is Mode.VOID
 			result = None
 			if rule.recursive:
 				index = active.get((rule, position))
@@ -123,18 +132,24 @@ def run(rules, rule, text, debug = False):
 					result = cache.get(position)
 			elif cache is not None:
 				result = cache.get(position)
+			if result is not None and result[1] is None and not forget:
+				# match it again to get the trees
+				result = None
 			if debug:
 				trace(stack, rule, position, None if result is None else result[0])
 			if result is None:
-				frame = CallFrame(node, position)
+				frame = CallFrame(node, position, void)
 				if rule.recursive:
 					active[rule, position] = len(calls)
 					calls.append(frame)
 				stack.append(frame)
 				node = rule.node
+				void = forget
 				continue
 			end, trees = result
-			if end > position:
+			if forget:
+				trees = ()
+			elif end > position:
 				trees = build(node.mode, rule.name, position, end, trees)
 		elif kind is Choice:
 			alternatives = node.nodes
@@ -198,14 +213,19 @@ def run(rules, rule, text, debug = False):
 					end, trees = frame.best
 					calls.pop()
 					del active[rule, start]
-					if cache is not None and not frame.dependent:
-						cache[start] = frame.best
-				elif cache is not None:
-					cache[start] = (end, trees)
+					if frame.dependent:
+						cache = None
+				if cache is not None:
+					if void and end != FAILED:
+						cache.setdefault(start, (end, None))
+					else:
+						cache[start] = (end, trees)
 				stack.pop()
 				if debug:
 					trace(stack, rule, start, end)
-				if end > start:
+				if void:
+					void = frame.void
+				elif end > start:
 					trees = build(node.mode, rule.name, start, end, trees)
 			elif kind is Sequence:
 				if end == FAILED:
@@ -257,7 +277,7 @@ def run(rules, rule, text, debug = False):
 				trees = ()
 			else:
 				stack.pop()
-				if end > frame.start:
+				if end > frame.start and not void:
 					trees = build(node.mode, None, frame.start, end, trees)
 			if end == frame.start:
 				# trees of what matched nothing are not kept
