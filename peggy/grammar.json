@@ -20,6 +20,12 @@
 				},
 				"max": {
 					"type": "integer"
+				},
+				"lookahead": {
+					"type": "array",
+					"items": {
+						"type": "integer"
+					}
 				}
 			},
 			"anyOf": [

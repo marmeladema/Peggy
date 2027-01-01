@@ -7,13 +7,10 @@
         {
           "ast": "VOID",
           "data": "/",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              47,
-              47
-            ]
-          },
+          "lookahead": [
+            47,
+            47
+          ],
           "type": "STRING"
         },
         {
@@ -22,22 +19,16 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          47,
-          47
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         47,
         47
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      47,
+      47
+    ],
     "type": "RULE"
   },
   "Alternation": {
@@ -48,13 +39,22 @@
         {
           "ast": "BUILD",
           "data": "Sequence",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              0,
-              1114111
-            ]
-          },
+          "lookahead": [
+            33,
+            34,
+            36,
+            36,
+            38,
+            40,
+            46,
+            46,
+            65,
+            91,
+            95,
+            95,
+            97,
+            122
+          ],
           "type": "CALL"
         },
         {
@@ -63,11 +63,31 @@
             {
               "ast": "BUILD",
               "data": "Alt",
+              "lookahead": [
+                47,
+                47
+              ],
               "type": "CALL"
             },
             {
               "ast": "BUILD",
               "data": "Sequence",
+              "lookahead": [
+                33,
+                34,
+                36,
+                36,
+                38,
+                40,
+                46,
+                46,
+                65,
+                91,
+                95,
+                95,
+                97,
+                122
+              ],
               "type": "CALL"
             }
           ],
@@ -76,22 +96,40 @@
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
+      "lookahead": [
+        33,
+        34,
+        36,
+        36,
+        38,
+        40,
+        46,
+        46,
+        65,
+        91,
+        95,
+        95,
+        97,
+        122
+      ],
       "type": "SEQUENCE"
     },
-    "lookahead": {
-      "neg": [],
-      "pos": [
-        0,
-        1114111
-      ]
-    },
+    "lookahead": [
+      33,
+      34,
+      36,
+      36,
+      38,
+      40,
+      46,
+      46,
+      65,
+      91,
+      95,
+      95,
+      97,
+      122
+    ],
     "type": "RULE"
   },
   "CaseLiteral": {
@@ -105,13 +143,10 @@
             34,
             34
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              34,
-              34
-            ]
-          },
+          "lookahead": [
+            34,
+            34
+          ],
           "type": "RANGE"
         },
         {
@@ -137,11 +172,19 @@
                 {
                   "ast": "BUILD",
                   "data": "Hex",
+                  "lookahead": [
+                    92,
+                    92
+                  ],
                   "type": "CALL"
                 },
                 {
                   "ast": "BUILD",
                   "data": "Unicode",
+                  "lookahead": [
+                    92,
+                    92
+                  ],
                   "type": "CALL"
                 }
               ],
@@ -158,6 +201,10 @@
             34,
             34
           ],
+          "lookahead": [
+            34,
+            34
+          ],
           "type": "RANGE"
         },
         {
@@ -166,22 +213,16 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          34,
-          34
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         34,
         34
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      34,
+      34
+    ],
     "type": "RULE"
   },
   "Char": {
@@ -195,13 +236,10 @@
             {
               "ast": "VOID",
               "data": "\\",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  92,
-                  92
-                ]
-              },
+              "lookahead": [
+                92,
+                92
+              ],
               "type": "STRING"
             },
             {
@@ -222,16 +260,29 @@
                 118,
                 118
               ],
+              "lookahead": [
+                45,
+                45,
+                92,
+                93,
+                102,
+                102,
+                110,
+                110,
+                114,
+                114,
+                116,
+                116,
+                118,
+                118
+              ],
               "type": "RANGE"
             }
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              92,
-              92
-            ]
-          },
+          "lookahead": [
+            92,
+            92
+          ],
           "type": "SEQUENCE"
         },
         {
@@ -240,102 +291,30 @@
             {
               "ast": "VOID",
               "data": "\\",
-              "lookahead": {
-                "neg": [
-                  92,
-                  92
-                ],
-                "pos": []
-              },
               "predicate": false,
               "type": "STRING"
             },
             {
               "ast": "VOID",
               "data": "]",
-              "lookahead": {
-                "neg": [
-                  93,
-                  93
-                ],
-                "pos": []
-              },
               "predicate": false,
               "type": "STRING"
             },
             {
               "ast": "VOID",
               "data": "EndOfLine",
-              "lookahead": {
-                "neg": [
-                  10,
-                  10,
-                  13,
-                  13
-                ],
-                "pos": []
-              },
               "predicate": false,
               "type": "CALL"
             },
             {
               "ast": "VOID",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  0,
-                  1114111
-                ]
-              },
               "type": "WILDCARD"
             }
           ],
-          "lookahead": {
-            "neg": [
-              10,
-              10,
-              13,
-              13,
-              92,
-              93
-            ],
-            "pos": [
-              0,
-              1114111
-            ]
-          },
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [
-          10,
-          10,
-          13,
-          13,
-          92,
-          93
-        ],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
       "type": "CHOICE"
-    },
-    "lookahead": {
-      "neg": [
-        10,
-        10,
-        13,
-        13,
-        92,
-        93
-      ],
-      "pos": [
-        0,
-        1114111
-      ]
     },
     "type": "RULE"
   },
@@ -347,13 +326,10 @@
         {
           "ast": "VOID",
           "data": "[",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              91,
-              91
-            ]
-          },
+          "lookahead": [
+            91,
+            91
+          ],
           "type": "STRING"
         },
         {
@@ -378,25 +354,23 @@
         {
           "ast": "VOID",
           "data": "]",
+          "lookahead": [
+            93,
+            93
+          ],
           "type": "STRING"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          91,
-          91
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         91,
         91
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      91,
+      91
+    ],
     "type": "RULE"
   },
   "Close": {
@@ -407,13 +381,10 @@
         {
           "ast": "VOID",
           "data": ")",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              41,
-              41
-            ]
-          },
+          "lookahead": [
+            41,
+            41
+          ],
           "type": "STRING"
         },
         {
@@ -422,22 +393,16 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          41,
-          41
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         41,
         41
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      41,
+      41
+    ],
     "type": "RULE"
   },
   "Code": {
@@ -448,13 +413,10 @@
         {
           "ast": "VOID",
           "data": "{",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              123,
-              123
-            ]
-          },
+          "lookahead": [
+            123,
+            123
+          ],
           "type": "STRING"
         },
         {
@@ -463,6 +425,10 @@
             {
               "ast": "BUILD",
               "data": "Code",
+              "lookahead": [
+                123,
+                123
+              ],
               "type": "CALL"
             },
             {
@@ -489,25 +455,23 @@
         {
           "ast": "VOID",
           "data": "}",
+          "lookahead": [
+            125,
+            125
+          ],
           "type": "STRING"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          123,
-          123
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         123,
         123
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      123,
+      123
+    ],
     "type": "RULE"
   },
   "Definition": {
@@ -518,17 +482,14 @@
         {
           "ast": "BUILD",
           "data": "Identifier",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              65,
-              90,
-              95,
-              95,
-              97,
-              122
-            ]
-          },
+          "lookahead": [
+            65,
+            90,
+            95,
+            95,
+            97,
+            122
+          ],
           "type": "CALL"
         },
         {
@@ -542,6 +503,10 @@
             {
               "ast": "BUILD",
               "data": "CaseLiteral",
+              "lookahead": [
+                34,
+                34
+              ],
               "type": "CALL"
             },
             {
@@ -557,6 +522,10 @@
         {
           "ast": "VOID",
           "data": "=",
+          "lookahead": [
+            61,
+            61
+          ],
           "type": "STRING"
         },
         {
@@ -567,6 +536,22 @@
         {
           "ast": "BUILD",
           "data": "Alternation",
+          "lookahead": [
+            33,
+            34,
+            36,
+            36,
+            38,
+            40,
+            46,
+            46,
+            65,
+            91,
+            95,
+            95,
+            97,
+            122
+          ],
           "type": "CALL"
         },
         {
@@ -575,30 +560,24 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          65,
-          90,
-          95,
-          95,
-          97,
-          122
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         65,
         90,
         95,
         95,
         97,
         122
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      65,
+      90,
+      95,
+      95,
+      97,
+      122
+    ],
     "type": "RULE"
   },
   "EndOfLine": {
@@ -609,60 +588,45 @@
         {
           "ast": "VOID",
           "data": "\r\n",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              13,
-              13
-            ]
-          },
+          "lookahead": [
+            13,
+            13
+          ],
           "type": "STRING"
         },
         {
           "ast": "VOID",
           "data": "\n",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              10,
-              10
-            ]
-          },
+          "lookahead": [
+            10,
+            10
+          ],
           "type": "STRING"
         },
         {
           "ast": "VOID",
           "data": "\r",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              13,
-              13
-            ]
-          },
+          "lookahead": [
+            13,
+            13
+          ],
           "type": "STRING"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          10,
-          10,
-          13,
-          13
-        ]
-      },
-      "type": "CHOICE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         10,
         10,
         13,
         13
-      ]
+      ],
+      "type": "CHOICE"
     },
+    "lookahead": [
+      10,
+      10,
+      13,
+      13
+    ],
     "type": "RULE"
   },
   "Grammar": {
@@ -673,13 +637,6 @@
         {
           "ast": "BUILD",
           "data": "Ws",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              0,
-              1114111
-            ]
-          },
           "type": "CALL"
         },
         {
@@ -700,6 +657,14 @@
             {
               "ast": "BUILD",
               "data": "Definition",
+              "lookahead": [
+                65,
+                90,
+                95,
+                95,
+                97,
+                122
+              ],
               "type": "CALL"
             },
             {
@@ -713,21 +678,7 @@
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
       "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
-        0,
-        1114111
-      ]
     },
     "type": "RULE"
   },
@@ -739,13 +690,10 @@
         {
           "ast": "VOID",
           "data": "\\<",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              92,
-              92
-            ]
-          },
+          "lookahead": [
+            92,
+            92
+          ],
           "type": "STRING"
         },
         {
@@ -758,11 +706,27 @@
             97,
             102
           ],
+          "lookahead": [
+            48,
+            57,
+            65,
+            70,
+            97,
+            102
+          ],
           "type": "RANGE"
         },
         {
           "ast": "VOID",
           "data": [
+            48,
+            57,
+            65,
+            70,
+            97,
+            102
+          ],
+          "lookahead": [
             48,
             57,
             65,
@@ -775,25 +739,23 @@
         {
           "ast": "VOID",
           "data": ">",
+          "lookahead": [
+            62,
+            62
+          ],
           "type": "STRING"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          92,
-          92
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         92,
         92
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      92,
+      92
+    ],
     "type": "RULE"
   },
   "Identifier": {
@@ -811,17 +773,14 @@
             97,
             122
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              65,
-              90,
-              95,
-              95,
-              97,
-              122
-            ]
-          },
+          "lookahead": [
+            65,
+            90,
+            95,
+            95,
+            97,
+            122
+          ],
           "type": "RANGE"
         },
         {
@@ -843,30 +802,24 @@
           "type": "RANGE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          65,
-          90,
-          95,
-          95,
-          97,
-          122
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         65,
         90,
         95,
         95,
         97,
         122
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      65,
+      90,
+      95,
+      95,
+      97,
+      122
+    ],
     "type": "RULE"
   },
   "LChar": {
@@ -880,13 +833,10 @@
             {
               "ast": "VOID",
               "data": "\\",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  92,
-                  92
-                ]
-              },
+              "lookahead": [
+                92,
+                92
+              ],
               "type": "STRING"
             },
             {
@@ -909,16 +859,31 @@
                 118,
                 118
               ],
+              "lookahead": [
+                34,
+                34,
+                39,
+                39,
+                92,
+                92,
+                102,
+                102,
+                110,
+                110,
+                114,
+                114,
+                116,
+                116,
+                118,
+                118
+              ],
               "type": "RANGE"
             }
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              92,
-              92
-            ]
-          },
+          "lookahead": [
+            92,
+            92
+          ],
           "type": "SEQUENCE"
         },
         {
@@ -927,89 +892,24 @@
             {
               "ast": "VOID",
               "data": "\\",
-              "lookahead": {
-                "neg": [
-                  92,
-                  92
-                ],
-                "pos": []
-              },
               "predicate": false,
               "type": "STRING"
             },
             {
               "ast": "VOID",
               "data": "EndOfLine",
-              "lookahead": {
-                "neg": [
-                  10,
-                  10,
-                  13,
-                  13
-                ],
-                "pos": []
-              },
               "predicate": false,
               "type": "CALL"
             },
             {
               "ast": "VOID",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  0,
-                  1114111
-                ]
-              },
               "type": "WILDCARD"
             }
           ],
-          "lookahead": {
-            "neg": [
-              10,
-              10,
-              13,
-              13,
-              92,
-              92
-            ],
-            "pos": [
-              0,
-              1114111
-            ]
-          },
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [
-          10,
-          10,
-          13,
-          13,
-          92,
-          92
-        ],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
       "type": "CHOICE"
-    },
-    "lookahead": {
-      "neg": [
-        10,
-        10,
-        13,
-        13,
-        92,
-        92
-      ],
-      "pos": [
-        0,
-        1114111
-      ]
     },
     "type": "RULE"
   },
@@ -1024,13 +924,10 @@
             39,
             39
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              39,
-              39
-            ]
-          },
+          "lookahead": [
+            39,
+            39
+          ],
           "type": "RANGE"
         },
         {
@@ -1056,11 +953,19 @@
                 {
                   "ast": "BUILD",
                   "data": "Hex",
+                  "lookahead": [
+                    92,
+                    92
+                  ],
                   "type": "CALL"
                 },
                 {
                   "ast": "BUILD",
                   "data": "Unicode",
+                  "lookahead": [
+                    92,
+                    92
+                  ],
                   "type": "CALL"
                 }
               ],
@@ -1077,6 +982,10 @@
             39,
             39
           ],
+          "lookahead": [
+            39,
+            39
+          ],
           "type": "RANGE"
         },
         {
@@ -1085,22 +994,16 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          39,
-          39
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         39,
         39
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      39,
+      39
+    ],
     "type": "RULE"
   },
   "MComment": {
@@ -1111,13 +1014,10 @@
         {
           "ast": "VOID",
           "data": "/*",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              47,
-              47
-            ]
-          },
+          "lookahead": [
+            47,
+            47
+          ],
           "type": "STRING"
         },
         {
@@ -1126,6 +1026,10 @@
             {
               "ast": "BUILD",
               "data": "MComment",
+              "lookahead": [
+                47,
+                47
+              ],
               "type": "CALL"
             },
             {
@@ -1152,25 +1056,23 @@
         {
           "ast": "VOID",
           "data": "*/",
+          "lookahead": [
+            42,
+            42
+          ],
           "type": "STRING"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          47,
-          47
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         47,
         47
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      47,
+      47
+    ],
     "type": "RULE"
   },
   "Open": {
@@ -1181,13 +1083,10 @@
         {
           "ast": "VOID",
           "data": "(",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              40,
-              40
-            ]
-          },
+          "lookahead": [
+            40,
+            40
+          ],
           "type": "STRING"
         },
         {
@@ -1196,22 +1095,16 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          40,
-          40
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         40,
         40
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      40,
+      40
+    ],
     "type": "RULE"
   },
   "Prefix": {
@@ -1226,30 +1119,24 @@
         38,
         38
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          33,
-          33,
-          36,
-          36,
-          38,
-          38
-        ]
-      },
-      "type": "RANGE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         33,
         33,
         36,
         36,
         38,
         38
-      ]
+      ],
+      "type": "RANGE"
     },
+    "lookahead": [
+      33,
+      33,
+      36,
+      36,
+      38,
+      38
+    ],
     "type": "RULE"
   },
   "Range": {
@@ -1263,61 +1150,27 @@
             {
               "ast": "BUILD",
               "data": "Char",
-              "lookahead": {
-                "neg": [
-                  10,
-                  10,
-                  13,
-                  13,
-                  92,
-                  93
-                ],
-                "pos": [
-                  0,
-                  1114111
-                ]
-              },
               "type": "CALL"
             },
             {
               "ast": "BUILD",
               "data": "Hex",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  92,
-                  92
-                ]
-              },
+              "lookahead": [
+                92,
+                92
+              ],
               "type": "CALL"
             },
             {
               "ast": "BUILD",
               "data": "Unicode",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  92,
-                  92
-                ]
-              },
+              "lookahead": [
+                92,
+                92
+              ],
               "type": "CALL"
             }
           ],
-          "lookahead": {
-            "neg": [
-              10,
-              10,
-              13,
-              13,
-              92,
-              93
-            ],
-            "pos": [
-              0,
-              1114111
-            ]
-          },
           "type": "CHOICE"
         },
         {
@@ -1326,6 +1179,10 @@
             {
               "ast": "VOID",
               "data": "-",
+              "lookahead": [
+                45,
+                45
+              ],
               "type": "STRING"
             },
             {
@@ -1339,11 +1196,19 @@
                 {
                   "ast": "BUILD",
                   "data": "Hex",
+                  "lookahead": [
+                    92,
+                    92
+                  ],
                   "type": "CALL"
                 },
                 {
                   "ast": "BUILD",
                   "data": "Unicode",
+                  "lookahead": [
+                    92,
+                    92
+                  ],
                   "type": "CALL"
                 }
               ],
@@ -1355,35 +1220,7 @@
           "type": "SEQUENCE"
         }
       ],
-      "lookahead": {
-        "neg": [
-          10,
-          10,
-          13,
-          13,
-          92,
-          93
-        ],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
       "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [
-        10,
-        10,
-        13,
-        13,
-        92,
-        93
-      ],
-      "pos": [
-        0,
-        1114111
-      ]
     },
     "type": "RULE"
   },
@@ -1395,13 +1232,10 @@
         {
           "ast": "VOID",
           "data": "//",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              47,
-              47
-            ]
-          },
+          "lookahead": [
+            47,
+            47
+          ],
           "type": "STRING"
         },
         {
@@ -1428,6 +1262,12 @@
             {
               "ast": "BUILD",
               "data": "EndOfLine",
+              "lookahead": [
+                10,
+                10,
+                13,
+                13
+              ],
               "type": "CALL"
             },
             {
@@ -1439,22 +1279,16 @@
           "type": "CHOICE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          47,
-          47
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         47,
         47
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      47,
+      47
+    ],
     "type": "RULE"
   },
   "Sequence": {
@@ -1462,24 +1296,42 @@
     "data": {
       "ast": "BUILD",
       "data": "Unit",
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
+      "lookahead": [
+        33,
+        34,
+        36,
+        36,
+        38,
+        40,
+        46,
+        46,
+        65,
+        91,
+        95,
+        95,
+        97,
+        122
+      ],
       "max": 9223372036854775807,
       "min": 1,
       "type": "CALL"
     },
-    "lookahead": {
-      "neg": [],
-      "pos": [
-        0,
-        1114111
-      ]
-    },
+    "lookahead": [
+      33,
+      34,
+      36,
+      36,
+      38,
+      40,
+      46,
+      46,
+      65,
+      91,
+      95,
+      95,
+      97,
+      122
+    ],
     "type": "RULE"
   },
   "Suffix": {
@@ -1494,30 +1346,24 @@
         105,
         105
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          42,
-          43,
-          63,
-          63,
-          105,
-          105
-        ]
-      },
-      "type": "RANGE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         42,
         43,
         63,
         63,
         105,
         105
-      ]
+      ],
+      "type": "RANGE"
     },
+    "lookahead": [
+      42,
+      43,
+      63,
+      63,
+      105,
+      105
+    ],
     "type": "RULE"
   },
   "Unicode": {
@@ -1528,13 +1374,10 @@
         {
           "ast": "VOID",
           "data": "\\u",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              92,
-              92
-            ]
-          },
+          "lookahead": [
+            92,
+            92
+          ],
           "type": "STRING"
         },
         {
@@ -1547,11 +1390,7 @@
             97,
             102
           ],
-          "type": "RANGE"
-        },
-        {
-          "ast": "VOID",
-          "data": [
+          "lookahead": [
             48,
             57,
             65,
@@ -1571,11 +1410,47 @@
             97,
             102
           ],
+          "lookahead": [
+            48,
+            57,
+            65,
+            70,
+            97,
+            102
+          ],
           "type": "RANGE"
         },
         {
           "ast": "VOID",
           "data": [
+            48,
+            57,
+            65,
+            70,
+            97,
+            102
+          ],
+          "lookahead": [
+            48,
+            57,
+            65,
+            70,
+            97,
+            102
+          ],
+          "type": "RANGE"
+        },
+        {
+          "ast": "VOID",
+          "data": [
+            48,
+            57,
+            65,
+            70,
+            97,
+            102
+          ],
+          "lookahead": [
             48,
             57,
             65,
@@ -1586,22 +1461,16 @@
           "type": "RANGE"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          92,
-          92
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         92,
         92
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      92,
+      92
+    ],
     "type": "RULE"
   },
   "Unit": {
@@ -1622,17 +1491,14 @@
                 97,
                 122
               ],
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  65,
-                  90,
-                  95,
-                  95,
-                  97,
-                  122
-                ]
-              },
+              "lookahead": [
+                65,
+                90,
+                95,
+                95,
+                97,
+                122
+              ],
               "type": "RANGE"
             },
             {
@@ -1656,16 +1522,13 @@
             {
               "ast": "VOID",
               "data": ":",
+              "lookahead": [
+                58,
+                58
+              ],
               "type": "STRING"
             }
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              0,
-              1114111
-            ]
-          },
           "max": 1,
           "min": 0,
           "type": "SEQUENCE"
@@ -1673,13 +1536,6 @@
         {
           "ast": "BUILD",
           "data": "Prefix",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              0,
-              1114111
-            ]
-          },
           "max": 9223372036854775807,
           "min": 0,
           "type": "CALL"
@@ -1693,17 +1549,14 @@
                 {
                   "ast": "BUILD",
                   "data": "Identifier",
-                  "lookahead": {
-                    "neg": [],
-                    "pos": [
-                      65,
-                      90,
-                      95,
-                      95,
-                      97,
-                      122
-                    ]
-                  },
+                  "lookahead": [
+                    65,
+                    90,
+                    95,
+                    95,
+                    97,
+                    122
+                  ],
                   "type": "CALL"
                 },
                 {
@@ -1717,6 +1570,10 @@
                     {
                       "ast": "VOID",
                       "data": "=",
+                      "lookahead": [
+                        61,
+                        61
+                      ],
                       "type": "STRING"
                     }
                   ],
@@ -1734,6 +1591,10 @@
                     {
                       "ast": "BUILD",
                       "data": "CaseLiteral",
+                      "lookahead": [
+                        34,
+                        34
+                      ],
                       "type": "CALL"
                     },
                     {
@@ -1744,6 +1605,10 @@
                     {
                       "ast": "VOID",
                       "data": "=",
+                      "lookahead": [
+                        61,
+                        61
+                      ],
                       "type": "STRING"
                     }
                   ],
@@ -1751,17 +1616,14 @@
                   "type": "SEQUENCE"
                 }
               ],
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  65,
-                  90,
-                  95,
-                  95,
-                  97,
-                  122
-                ]
-              },
+              "lookahead": [
+                65,
+                90,
+                95,
+                95,
+                97,
+                122
+              ],
               "type": "SEQUENCE"
             },
             {
@@ -1770,101 +1632,100 @@
                 {
                   "ast": "BUILD",
                   "data": "Open",
-                  "lookahead": {
-                    "neg": [],
-                    "pos": [
-                      40,
-                      40
-                    ]
-                  },
+                  "lookahead": [
+                    40,
+                    40
+                  ],
                   "type": "CALL"
                 },
                 {
                   "ast": "BUILD",
                   "data": "Alternation",
+                  "lookahead": [
+                    33,
+                    34,
+                    36,
+                    36,
+                    38,
+                    40,
+                    46,
+                    46,
+                    65,
+                    91,
+                    95,
+                    95,
+                    97,
+                    122
+                  ],
                   "type": "CALL"
                 },
                 {
                   "ast": "BUILD",
                   "data": "Close",
+                  "lookahead": [
+                    41,
+                    41
+                  ],
                   "type": "CALL"
                 }
               ],
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  40,
-                  40
-                ]
-              },
+              "lookahead": [
+                40,
+                40
+              ],
               "type": "SEQUENCE"
             },
             {
               "ast": "BUILD",
               "data": "Literal",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  39,
-                  39
-                ]
-              },
+              "lookahead": [
+                39,
+                39
+              ],
               "type": "CALL"
             },
             {
               "ast": "BUILD",
               "data": "CaseLiteral",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  34,
-                  34
-                ]
-              },
+              "lookahead": [
+                34,
+                34
+              ],
               "type": "CALL"
             },
             {
               "ast": "BUILD",
               "data": "CharClass",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  91,
-                  91
-                ]
-              },
+              "lookahead": [
+                91,
+                91
+              ],
               "type": "CALL"
             },
             {
               "ast": "BUILD",
               "data": "WildCard",
-              "lookahead": {
-                "neg": [],
-                "pos": [
-                  46,
-                  46
-                ]
-              },
+              "lookahead": [
+                46,
+                46
+              ],
               "type": "CALL"
             }
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              34,
-              34,
-              39,
-              40,
-              46,
-              46,
-              65,
-              91,
-              95,
-              95,
-              97,
-              122
-            ]
-          },
+          "lookahead": [
+            34,
+            34,
+            39,
+            40,
+            46,
+            46,
+            65,
+            91,
+            95,
+            95,
+            97,
+            122
+          ],
           "type": "CHOICE"
         },
         {
@@ -1892,22 +1753,40 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
+      "lookahead": [
+        33,
+        34,
+        36,
+        36,
+        38,
+        40,
+        46,
+        46,
+        65,
+        91,
+        95,
+        95,
+        97,
+        122
+      ],
       "type": "SEQUENCE"
     },
-    "lookahead": {
-      "neg": [],
-      "pos": [
-        0,
-        1114111
-      ]
-    },
+    "lookahead": [
+      33,
+      34,
+      36,
+      36,
+      38,
+      40,
+      46,
+      46,
+      65,
+      91,
+      95,
+      95,
+      97,
+      122
+    ],
     "type": "RULE"
   },
   "WildCard": {
@@ -1918,13 +1797,10 @@
         {
           "ast": "VOID",
           "data": ".",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              46,
-              46
-            ]
-          },
+          "lookahead": [
+            46,
+            46
+          ],
           "type": "STRING"
         },
         {
@@ -1933,22 +1809,16 @@
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          46,
-          46
-        ]
-      },
-      "type": "SEQUENCE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
+      "lookahead": [
         46,
         46
-      ]
+      ],
+      "type": "SEQUENCE"
     },
+    "lookahead": [
+      46,
+      46
+    ],
     "type": "RULE"
   },
   "Ws": {
@@ -1964,73 +1834,47 @@
             32,
             32
           ],
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              9,
-              9,
-              32,
-              32
-            ]
-          },
+          "lookahead": [
+            9,
+            9,
+            32,
+            32
+          ],
           "type": "RANGE"
         },
         {
           "ast": "BUILD",
           "data": "EndOfLine",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              10,
-              10,
-              13,
-              13
-            ]
-          },
+          "lookahead": [
+            10,
+            10,
+            13,
+            13
+          ],
           "type": "CALL"
         },
         {
           "ast": "BUILD",
           "data": "SComment",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              47,
-              47
-            ]
-          },
+          "lookahead": [
+            47,
+            47
+          ],
           "type": "CALL"
         },
         {
           "ast": "BUILD",
           "data": "MComment",
-          "lookahead": {
-            "neg": [],
-            "pos": [
-              47,
-              47
-            ]
-          },
+          "lookahead": [
+            47,
+            47
+          ],
           "type": "CALL"
         }
       ],
-      "lookahead": {
-        "neg": [],
-        "pos": [
-          0,
-          1114111
-        ]
-      },
       "max": 9223372036854775807,
       "min": 0,
       "type": "CHOICE"
-    },
-    "lookahead": {
-      "neg": [],
-      "pos": [
-        0,
-        1114111
-      ]
     },
     "type": "RULE"
   }
