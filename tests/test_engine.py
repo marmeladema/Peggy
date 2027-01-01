@@ -1,10 +1,12 @@
 import contextlib
 import io
 import unittest
+import unittest.mock
 
 import peggy
 from peggy.chars import CharacterSet
 from peggy.nodes import compile_grammar
+from peggy.tree import Tree
 
 
 def text(data, **kwargs):
@@ -100,6 +102,38 @@ class TestEngine(unittest.TestCase):
 		self.check({'S': rule(sequence(sequence(), text('a')))}, 'a', 1, ('S', 'a'))
 		self.check({'S': rule(choice(choice(), text('a')))}, 'a', 1, ('S', 'a'))
 		self.check({'S': rule(choice())}, 'a', None)
+
+	def test_void_rule(self):
+		grammar = {
+		    'S': rule(sequence(call('A'), call('B'))),
+		    'A': rule(sequence(call('B'), call('B')), 'VOID'),
+		    'B': rule(call('C')),
+		    'C': rule(text('c')),
+		}
+		self.check(grammar, 'ccc', 3, ('S', [('B', [('C', 'c')])]))
+		with unittest.mock.patch('peggy.engine.Tree', side_effect = Tree) as tree:
+			peggy.Peggy(grammar).parse('cc', 'A')
+		self.assertEqual(tree.call_count, 0)
+
+	def test_void_call(self):
+		# the result found without any tree cannot be used by the second call
+		for first in (
+		    call('B', ast = 'VOID'), call('V'), call('B', predicate = True)
+		):
+			grammar = {
+			    'S': rule(
+			        choice(
+			            sequence(first, text('x')), sequence(call('B'), text('y'))
+			        )
+			    ),
+			    'V': rule(call('B'), 'VOID'),
+			    'B': rule(call('C')),
+			    'C': rule(text('c')),
+			}
+			self.check(grammar, 'cy', 2, ('S', [('B', [('C', 'c')])]))
+			# nor can trees be given by mistake in the opposite case
+			grammar['S']['data']['data'].reverse()
+			self.check(grammar, 'cy', 2, ('S', [('B', [('C', 'c')])]))
 
 	def test_invalid_rule(self):
 		with self.assertRaisesRegex(ValueError, '^S is not a rule$'):
