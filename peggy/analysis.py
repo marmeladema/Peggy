@@ -1,3 +1,8 @@
+import sys
+
+from .chars import Range, case_variants
+
+
 class AmbiguityWarning(UserWarning):
 	pass
 
@@ -176,3 +181,144 @@ def ambiguous_rules(grammar):
 	        for children in outer_sequences(rule, nullable)
 	    )
 	]
+
+
+def first_chars(node, rules, predicates = False):
+	"""
+	Whether a node can succeed without consuming any input, and the characters
+	which can start a match that does consume some.
+
+	`rules` holds the same properties for every rule. If `predicates` is set,
+	also include the characters which can start a match of a predicate.
+	"""
+	nullable = False
+	first = Range()
+	if node['type'] == 'RULE':
+		nullable, chars = first_chars(node['data'], rules, predicates)
+		first.extend(chars)
+	elif node['type'] == 'SEQUENCE':
+		nullable = True
+		for child in node['data']:
+			nullable, chars = first_chars(child, rules, predicates)
+			first.extend(chars)
+			if not nullable:
+				break
+	elif node['type'] == 'CHOICE':
+		for child in node['data']:
+			child_nullable, chars = first_chars(child, rules, predicates)
+			first.extend(chars)
+			nullable = nullable or child_nullable
+	elif node['type'] == 'RANGE':
+		first.extend(Range(node['data']))
+	elif node['type'] == 'STRING':
+		first.append(ord(node['data'][0]))
+	elif node['type'] == 'STRINGI':
+		first.extend(case_variants(node['data'][0]))
+	elif node['type'] == 'CALL':
+		nullable, chars = rules[node['data']]
+		first.extend(chars)
+	elif node['type'] == 'WILDCARD':
+		first.add(0, sys.maxunicode)
+	else:
+		raise RuntimeError('Invalid node type {}'.format(node['type']))
+
+	if 'predicate' in node:
+		# predicates never consume anything
+		return True, first if predicates else Range()
+	return nullable or node.get('min', 1) == 0, first
+
+
+def first_chars_of_rules(grammar, predicates = False):
+	# Rules can be recursive: start by assuming that they never match, and
+	# iterate until nothing new is discovered.
+	rules = {name: (False, Range()) for name in grammar}
+	changed = True
+	while changed:
+		changed = False
+		for name, rule in grammar.items():
+			result = first_chars(rule, rules, predicates)
+			if result != rules[name]:
+				rules[name] = result
+				changed = True
+	return rules
+
+
+def all_calls(node):
+	"""
+	Names of all the rules which a node can directly call.
+	"""
+	if node['type'] == 'CALL':
+		return {node['data']}
+	if node['type'] == 'RULE':
+		return all_calls(node['data'])
+	if node['type'] in ('SEQUENCE', 'CHOICE'):
+		return set().union(*map(all_calls, node['data']))
+	return set()
+
+
+def retried_rules(grammar):
+	"""
+	Names of the rules which can be matched several times at the same position,
+	and whose results are thus worth to be memoized.
+
+	It requires to go back after having started to match a node, and that what
+	is tried next does not fail right away. Going back is harmless whenever the
+	next character is enough to tell which one of them can match.
+	"""
+	rules = first_chars_of_rules(grammar, predicates = True)
+	called = closure({name: all_calls(rule) for name, rule in grammar.items()})
+	# characters which can be found after each rule
+	follows = {name: Range() for name in grammar}
+	retried = set()
+
+	def union(*ranges):
+		result = Range()
+		for r in ranges:
+			result.extend(r)
+		return result
+
+	def first(node):
+		return first_chars(node, rules, True)
+
+	def go_back(node, chars):
+		# after a failure of node, something starting with chars is tried
+		if first(node)[1].overlaps(chars):
+			for name in all_calls(node):
+				retried.add(name)
+				retried.update(called[name])
+
+	def visit(node, follow):
+		if 'predicate' in node:
+			go_back(node, follow)
+			follow = Range()
+		if node.get('min', 1) == 0 or node.get('max', 1) > 1:
+			go_back(node, follow)
+			if node.get('max', 1) > 1:
+				follow = union(follow, first(node)[1])
+		if node['type'] == 'CALL':
+			follows[node['data']] = union(follows[node['data']], follow)
+		elif node['type'] == 'SEQUENCE':
+			for child in reversed(node['data']):
+				visit(child, follow)
+				nullable, chars = first(child)
+				follow = union(chars, follow) if nullable else chars
+		elif node['type'] == 'CHOICE':
+			others = Range()
+			for child in reversed(node['data']):
+				go_back(child, others)
+				visit(child, follow)
+				nullable, chars = first(child)
+				others = union(others, chars, follow if nullable else [])
+
+	while True:
+		previous = dict(follows)
+		for name, rule in grammar.items():
+			visit(rule['data'], follows[name])
+		if follows == previous:
+			break
+
+	# the content of left-recursive rules is matched until it stops growing
+	for name, others in mutually_recursive_rules(grammar).items():
+		if others:
+			retried |= called[name]
+	return retried

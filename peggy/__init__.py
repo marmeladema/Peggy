@@ -1,4 +1,3 @@
-import functools
 import sys
 import pprint
 import json
@@ -6,7 +5,10 @@ from importlib import resources
 
 import jsonschema
 
-from .analysis import mutually_recursive_rules
+from .analysis import (
+    first_chars, first_chars_of_rules, mutually_recursive_rules, retried_rules
+)
+from .chars import Range
 
 grammar_schema = json.loads(
     resources.files(__name__).joinpath('grammar.json').read_text('utf-8')
@@ -17,87 +19,6 @@ ast_priority = {
     'SKIP': 1,
     'VOID': 2,
 }
-
-
-class Range(list):
-	def __reduce__(self):
-		# By default, copy and pickle rebuild lists by appending their items,
-		# but append() expects characters and not the bounds of intervals.
-		return type(self), (list(self), )
-
-	def copy(self):
-		return type(self)(self)
-
-	def append(self, c):
-		assert (len(self) % 2 == 0)
-		for i in range(0, len(self), 2):
-			if c < self[i] - 1:
-				self.insert(i, c)
-				self.insert(i, c)
-				return
-			elif self[i] - 1 == c:
-				self[i] -= 1
-				return
-			if self[i] <= c and c <= self[i + 1]:
-				return
-			elif self[i + 1] + 1 == c:
-				if i + 2 < len(self) and c == self[i + 2] - 1:
-					self.pop(i + 1)
-					self.pop(i + 1)
-				else:
-					self[i + 1] += 1
-				return
-		super().append(c)
-		super().append(c)
-
-	def extend(self, r):
-		assert (len(self) % 2 == 0)
-		if isinstance(r, Range):
-			assert (len(r) % 2 == 0)
-			for i in range(0, len(r), 2):
-				self.add(r[i], r[i+1])
-		else:
-			for c in r:
-				self.append(c)
-
-	def add(self, a, b):
-		assert (len(self) % 2 == 0)
-		assert(a <= b)
-		for i in range(0, len(self), 2):
-			if a <= self[i+1]+1 and b >= self[i]-1:
-				a = self[i] = min(a, self[i])
-				b = self[i+1] = max(b, self[i+1])
-				i += 2
-				while i < len(self) and a <= self[i+1]+1 and b >= self[i]-1:
-					a = self[i-2] = min(a, self.pop(i))
-					b = self[i-1] = max(b, self.pop(i))
-				return
-			elif b < self[i]:
-				super().insert(i, b)
-				super().insert(i, a)
-				return
-		super().extend([a, b])
-
-	def __contains__(self, c):
-		assert (len(self) % 2 == 0)
-		for i in range(0, len(self), 2):
-			if c >= self[i] and c <= self[i + 1]:
-				return True
-		return False
-
-
-@functools.cache
-def case_table():
-	"""
-	Map lowercase characters to the other ones which are lowered to a string
-	starting with them.
-	"""
-	table = {}
-	for c in map(chr, range(sys.maxunicode + 1)):
-		lower = c.lower()
-		if lower != c:
-			table.setdefault(lower[0], []).append(ord(c))
-	return table
 
 
 class Peggy:
@@ -115,6 +36,7 @@ class Peggy:
 
 		self.check_rules()
 		self._recursive = mutually_recursive_rules(grammar)
+		self._retried = retried_rules(grammar)
 
 	def check_rules(self):
 		"""
@@ -162,78 +84,29 @@ class Peggy:
 		for name, rule in self._grammar.items():
 			self.walk_node(rule, func)
 
-	def compute_node_lookahead(self, node, rules):
+	def compute_lookahead(self):
 		"""
-		Compute the lookahead of a node and of all its descendants.
-
-		Returns whether the node can succeed without consuming any input, and
-		the characters which can start a match that does consume some. `rules`
-		holds what is known so far of the same properties for every rule.
+		Compute the characters which can start a match of each node.
 
 		The lookahead is only an optimization: a node whose lookahead does not
 		contain the next character must be unable to succeed. Nodes for which
 		nothing can be ruled out do not have any.
 		"""
-		nullable = False
-		first = Range()
-		if node['type'] == 'RULE':
-			nullable, tmp = self.compute_node_lookahead(node['data'], rules)
-			first.extend(tmp)
-		elif node['type'] == 'SEQUENCE':
-			nullable = True
-			for child in node['data']:
-				# always recurse, as every child needs its own lookahead
-				child_nullable, tmp = self.compute_node_lookahead(child, rules)
-				if nullable:
-					first.extend(tmp)
-					nullable = child_nullable
-		elif node['type'] == 'CHOICE':
-			for child in node['data']:
-				child_nullable, tmp = self.compute_node_lookahead(child, rules)
-				first.extend(tmp)
-				nullable = nullable or child_nullable
-		elif node['type'] == 'RANGE':
-			first.extend(Range(node['data']))
-		elif node['type'] == 'STRING':
-			first.append(ord(node['data'][0]))
-		elif node['type'] == 'STRINGI':
-			c = node['data'].lower()[0]
-			first.append(ord(c))
-			first.extend(case_table().get(c, []))
-		elif node['type'] == 'CALL':
-			nullable, tmp = rules[node['data']]
-			first.extend(tmp)
-		elif node['type'] == 'WILDCARD':
-			first.add(0, sys.maxunicode)
-		else:
-			raise RuntimeError('Invalid node type {}'.format(node['type']))
+		rules = first_chars_of_rules(self._grammar)
 
-		if node.get('min', 1) == 0:
-			nullable = True
+		def compute(node):
+			predicate = node.get('predicate', None)
+			nullable, first = first_chars(
+			    {key: node[key] for key in node if key != 'predicate'}, rules
+			)
+			if nullable or predicate is False or first in (
+			    [], [0, sys.maxunicode]
+			):
+				node.pop('lookahead', None)
+			else:
+				node['lookahead'] = first
 
-		predicate = node.get('predicate', None)
-		if nullable or predicate is False or first in ([], [0, sys.maxunicode]):
-			node.pop('lookahead', None)
-		else:
-			node['lookahead'] = first
-
-		if predicate is not None:
-			# predicates never consume anything
-			return True, Range()
-		return nullable, first
-
-	def compute_lookahead(self):
-		# Rules can be recursive: start by assuming that they never match, and
-		# iterate until nothing new is discovered.
-		rules = {name: (False, Range()) for name in self._grammar}
-		changed = True
-		while changed:
-			changed = False
-			for name, rule in self._grammar.items():
-				result = self.compute_node_lookahead(rule, rules)
-				if result != rules[name]:
-					rules[name] = result
-					changed = True
+		self.walk(compute)
 
 	def state_init(self, step, position, error = None):
 		state = {}
@@ -330,7 +203,7 @@ class Peggy:
 				return self._last_state
 		self._calls.pop()
 		del self._active[call['key']]
-		if not call['dependent']:
+		if call['key'][0] in self._retried and not call['dependent']:
 			self._memoize[call['key']] = call['best']
 		return call['best']
 

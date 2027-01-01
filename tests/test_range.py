@@ -2,6 +2,7 @@ import copy
 import pickle
 
 import peggy
+from peggy.chars import case_table, case_variants
 from . import util
 
 
@@ -73,3 +74,24 @@ class TestRange(util.PeggyTestCase):
 					# the copy is independent
 					c.add(0x10000, 0x10001)
 					self.assertEqual(r, data)
+
+	def test_overlaps(self):
+		r = peggy.Range([3, 5, 9, 9])
+		for other, expected in (
+		    ([], False), ([1, 2], False), ([6, 8, 10, 12], False),
+		    ([1, 3], True), ([5, 6], True), ([4, 4], True), ([0, 20], True),
+		    ([0, 1, 9, 9], True)
+		):
+			with self.subTest(other = other):
+				self.assertEqual(r.overlaps(peggy.Range(other)), expected)
+				self.assertEqual(peggy.Range(other).overlaps(r), expected)
+
+
+class TestCaseVariants(util.PeggyTestCase):
+	def test_ascii(self):
+		# the shortcut used for ASCII must agree with the complete table
+		for c in map(chr, range(128)):
+			with self.subTest(c = c):
+				lower = c.lower()
+				expected = {ord(lower), *case_table().get(lower, [])}
+				self.assertEqual(set(case_variants(c)), expected)
