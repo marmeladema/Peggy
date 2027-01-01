@@ -30,7 +30,9 @@ def main(cmdline = None):
 		pprint.pprint(ast)
 	if ast['error'] is False:
 		print('Took {} iteration'.format(pparser._count))
-		peggy.astprint(ast['nodes'][0], data)
+		# there is none if the rule does not create nodes
+		for node in ast['nodes']:
+			peggy.astprint(node, data)
 		if ast['length'] < len(data):
 			print(
 			    'Could only parse {} of {} characters of the input'.format(
