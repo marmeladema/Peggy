@@ -1,7 +1,9 @@
+import warnings
 from importlib import resources
 from json import loads as json_loads
 
 import peggy
+from peggy.analysis import AmbiguityWarning, ambiguous_rules
 from .json import grammar2json as json_grammar2json
 from .pegjs import grammar2json as pegjs_grammar2json
 from .waxeye import grammar2json as waxeye_grammar2json
@@ -42,4 +44,12 @@ def parse(grammar, data, debug = False):
 def convert(grammar, data, ast):
 	parser = peggy.Peggy(all[grammar]['convert'](ast['nodes'][0], data))
 	parser.compute_lookahead()
+	for name in ambiguous_rules(parser._grammar):
+		warnings.warn(
+		    'Rule {} can call itself at both ends: operators are grouped to '
+		    'the right, whatever their precedence is. Use one rule per level '
+		    'of precedence instead.'.format(name),
+		    AmbiguityWarning,
+		    stacklevel = 2
+		)
 	return parser
