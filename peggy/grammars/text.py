@@ -45,15 +45,26 @@ def unescape(text):
 	return escape_regex.sub(replace, text)
 
 
-def literal2text(ast, data):
+def literal2text(children, data):
 	"""
-	Text of a literal, whose children are its possibly escaped characters.
+	Text of a literal, from the nodes of its possibly escaped characters.
 
-	The node itself also covers the quotes and any following comment.
+	The node of the literal also covers the quotes and any following comment.
 	"""
-	return unescape(
-	    ''.join(peggy.astdata(child, data) for child in ast['children'])
-	)
+	return unescape(''.join(peggy.astdata(child, data) for child in children))
+
+
+def split_prefixes(nodes, data):
+	"""
+	Separate the prefixes of a unit from the nodes which follow them.
+	"""
+	prefixes = []
+	for node in nodes:
+		if node.rule != 'Prefix':
+			break
+		# the node also covers the following whitespaces and comments
+		prefixes.append(peggy.astdata(node, data)[0])
+	return prefixes, nodes[len(prefixes):]
 
 
 def char2code(ast, data):

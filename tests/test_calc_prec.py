@@ -18,10 +18,10 @@ def group(ast, data):
 	"""
 	Write back an expression with parentheses around each operation.
 	"""
-	children = [group(child, data) for child in ast['children']]
+	children = [group(child, data) for child in ast.children]
 	if not children:
 		return peggy.astdata(ast, data)
-	if ast['step']['data'] == 'Power' and len(children) == 2:
+	if ast.rule == 'Power' and len(children) == 2:
 		children.insert(1, '^')
 	if len(children) == 1:
 		return children[0]
@@ -48,9 +48,9 @@ class TestCalcPrec(util.PeggyTestCase):
 		):
 			with self.subTest(data = data):
 				ast = peggy.Peggy(grammar).parse(data, 'Sum')
-				self.assertFalse(ast['error'])
-				self.assertEqual(ast['length'], len(data))
-				self.assertEqual(group(ast['nodes'][0], data), expected)
+				self.assertFalse(ast.error)
+				self.assertEqual(ast.length, len(data))
+				self.assertEqual(group(ast.nodes[0], data), expected)
 
 
 if __name__ == '__main__':

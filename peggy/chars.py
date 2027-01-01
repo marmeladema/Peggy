@@ -75,6 +75,23 @@ class Range(list):
 		)
 
 
+class CharacterSet(dict):
+	"""
+	Whether characters belong to a Range. This is remembered for the most common
+	ones, and searched each time for the others to use a limited amount of memory.
+	"""
+	__slots__ = ('range', )
+
+	def __init__(self, range):
+		self.range = Range(range)
+
+	def __missing__(self, c):
+		found = ord(c) in self.range
+		if c <= '\xff':
+			self[c] = found
+		return found
+
+
 @functools.cache
 def case_table():
 	"""

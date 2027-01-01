@@ -25,16 +25,15 @@ class PeggyTestCase(unittest.TestCase):
 	def idempotence(self, grammar, data, ref):
 		ast = peggy.grammars.parse(grammar, data)
 
-		if ast['error'] is True:
-			peggy.astprint(ast['nodes'][0], data)
+		if ast.error:
 			raise RuntimeError(
 			    'Could not parse input grammar with {} format'.format(grammar)
 			)
-		elif ast['length'] < len(data):
-			peggy.astprint(ast['nodes'][0], data)
+		elif ast.length < len(data):
+			peggy.astprint(ast.nodes[0], data)
 			raise RuntimeError(
 			    'Could only parse {} of {} bytes of input grammar with {} format'
-			    .format(ast['length'], len(data), grammar)
+			    .format(ast.length, len(data), grammar)
 			)
 
 		parser = peggy.grammars.convert(grammar, data, ast)

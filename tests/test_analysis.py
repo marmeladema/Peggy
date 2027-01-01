@@ -16,7 +16,7 @@ grammars = os.path.join(os.path.dirname(__file__), 'grammars')
 
 def analyze(source):
 	ast = peggy.grammars.parse('waxeye', source)
-	assert not ast['error'] and ast['length'] == len(source)
+	assert not ast.error and ast.length == len(source)
 	with warnings.catch_warnings():
 		warnings.simplefilter('ignore', AmbiguityWarning)
 		parser = peggy.grammars.convert('waxeye', source, ast)
@@ -99,7 +99,7 @@ class TestMutuallyRecursiveRules(unittest.TestCase):
 class TestRetriedRules(unittest.TestCase):
 	def convert(self, source):
 		ast = peggy.grammars.parse('waxeye', source)
-		self.assertEqual(ast['length'], len(source))
+		self.assertEqual(ast.length, len(source))
 		return peggy.grammars.convert('waxeye', source, ast)
 
 	def test_never_retried(self):
@@ -133,8 +133,9 @@ class TestRetriedRules(unittest.TestCase):
 				counts = []
 				for depth in (50, 100):
 					data = '(' * depth + 'x' + tail + (')' + tail) * depth
-					self.assertEqual(parser.parse(data, 'S')['length'], len(data))
-					counts.append(parser._count)
+					ast = parser.parse(data, 'S')
+					self.assertEqual(ast.length, len(data))
+					counts.append(ast.count)
 				self.assertLess(counts[1], counts[0] * 2.5)
 
 	def test_json(self):

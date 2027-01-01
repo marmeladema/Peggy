@@ -59,13 +59,14 @@ class TestCli(unittest.TestCase):
 		output = self.run_main(
 		    peggy.__main__.main, json_path, 'Expr', path
 		)
-		self.assertIn('CALL:Expr[0:5]', output)
+		self.assertIn('Expr[0:5]', output)
 
 	def test_parse_status(self):
 		for data, status, message in (
 		    ('1+2', 0, ''),
-		    ('1+b', 1, 'Could only parse 1 of 3 characters of the input\n'),
-		    ('b+b', 1, 'Could not parse the input\n'),
+		    ('1+b', 1, 'Could only parse 1 of 3 characters of the input: error at '
+		     'line 1, column 3\n'),
+		    ('b+b', 1, 'Could not parse the input: error at line 1, column 1\n'),
 		):
 			with self.subTest(data = data):
 				process = subprocess.run(
@@ -96,4 +97,4 @@ class TestCli(unittest.TestCase):
 					self.assertEqual(
 					    peggy.__main__.main([path, 'S', data]), status
 					)
-				self.assertNotIn('CALL', stdout.getvalue())
+				self.assertEqual(len(stdout.getvalue().splitlines()), 1)

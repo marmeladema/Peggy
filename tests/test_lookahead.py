@@ -19,8 +19,8 @@ def strip_lookahead(node):
 class TestLookahead(unittest.TestCase):
 	def convert(self, source):
 		ast = peggy.grammars.parse('waxeye', source)
-		self.assertFalse(ast['error'])
-		self.assertEqual(ast['length'], len(source))
+		self.assertFalse(ast.error)
+		self.assertEqual(ast.length, len(source))
 		return json.loads(peggy.grammars.convert('waxeye', source, ast).json())
 
 	def check(self, source, data, length):
@@ -34,9 +34,9 @@ class TestLookahead(unittest.TestCase):
 				if not lookahead:
 					grammar = strip_lookahead(grammar)
 				ast = peggy.Peggy(grammar).parse(data, 'S')
-				self.assertEqual(ast['error'], length is None)
+				self.assertEqual(ast.error, length is None)
 				if length is not None:
-					self.assertEqual(ast['length'], length)
+					self.assertEqual(ast.length, length)
 
 	def test_negative_predicate(self):
 		self.check("S <- !'ab' .", 'ac', 1)
@@ -77,4 +77,4 @@ class TestLookahead(unittest.TestCase):
 		grammar['S']['lookahead'] = [98, 98]
 		parser = peggy.Peggy(grammar)
 		parser.compute_lookahead()
-		self.assertEqual(parser.parse('a', 'S')['length'], 1)
+		self.assertEqual(parser.parse('a', 'S').length, 1)

@@ -12,7 +12,7 @@ from peggy.grammars.pegjs import IgnoredSyntaxWarning
 
 def convert(format, source):
 	ast = peggy.grammars.parse(format, source)
-	assert not ast['error'] and ast['length'] == len(source)
+	assert not ast.error and ast.length == len(source)
 	return peggy.grammars.convert(format, source, ast)
 
 
@@ -52,7 +52,7 @@ class TestPegjs(unittest.TestCase):
 			for warning in caught:
 				self.assertIs(warning.category, IgnoredSyntaxWarning)
 				self.assertEqual(warning.filename, __file__)
-			self.assertEqual(parser.parse('aa', 'S')['length'], 2)
+			self.assertEqual(parser.parse('aa', 'S').length, 2)
 
 	def test_warnings(self):
 		labels, code = 'Labels are ignored', 'Code blocks are ignored'

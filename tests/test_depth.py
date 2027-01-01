@@ -17,8 +17,8 @@ class TestDepth(unittest.TestCase):
 			ast = peggy.grammars.parse('waxeye', source)
 			parser = peggy.grammars.convert('waxeye', source, ast)
 			ast = parser.parse(data, 'S')
-			self.assertFalse(ast['error'])
-			self.assertEqual(ast['length'], len(data))
+			self.assertFalse(ast.error)
+			self.assertEqual(ast.length, len(data))
 
 	def test_parse(self):
 		self.check("S <- 'a' S | 'a'", 'a' * depth * 3)
@@ -38,14 +38,13 @@ class TestDepth(unittest.TestCase):
 			with self.subTest(source = source):
 				ast = peggy.grammars.parse('waxeye', source)
 				parser = peggy.grammars.convert('waxeye', source, ast)
-				parser.parse('bab', 'S')
-				self.assertLess(parser._count, 100)
+				self.assertLess(parser.parse('bab', 'S').count, 100)
 
 	def test_json(self):
 		data = '[{"a":' * (depth // 2) + '1' + '}]' * (depth // 2)
 		ast = peggy.grammars.parse('json', data)
-		self.assertEqual(ast['length'], len(data))
-		value = peggy.grammars.all['json']['convert'](ast['nodes'][0], data)
+		self.assertEqual(ast.length, len(data))
+		value = peggy.grammars.all['json']['convert'](ast.nodes[0], data)
 		for i in range(depth // 2):
 			self.assertEqual(len(value), 1)
 			value = value[0]
@@ -57,8 +56,8 @@ class TestDepth(unittest.TestCase):
 class TestTree(unittest.TestCase):
 	def parse(self, data):
 		ast = peggy.grammars.parse('json', data)
-		self.assertEqual(ast['length'], len(data))
-		return ast['nodes'][0]
+		self.assertEqual(ast.length, len(data))
+		return ast.nodes[0]
 
 	def test_json_order(self):
 		data = '{"b": [1, [2, {"d": []}], 3], "a": {"z": 1, "y": {}}, "b2": "", "a": 2}'
@@ -73,13 +72,13 @@ class TestTree(unittest.TestCase):
 			peggy.astprint(self.parse(data), data)
 		self.assertEqual(
 		    stdout.getvalue().splitlines(), [
-		        "CALL:Json[0:14]",
-		        "+--CALL:Array[0:14]",
-		        "   +--CALL:Number[1:2]<'1'>",
-		        "   +--CALL:Array[4:10]",
-		        "      +--CALL:Number[5:6]<'2'>",
-		        "      +--CALL:Number[8:9]<'3'>",
-		        "   +--CALL:Number[12:13]<'4'>",
+		        "Json[0:14]",
+		        "+--Array[0:14]",
+		        "   +--Number[1:2]<'1'>",
+		        "   +--Array[4:10]",
+		        "      +--Number[5:6]<'2'>",
+		        "      +--Number[8:9]<'3'>",
+		        "   +--Number[12:13]<'4'>",
 		    ]
 		)
 
