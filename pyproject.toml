@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "Peggy"
+version = "0.1"
+description = "Polyvalent PEG utilities"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Elie ROUDNINSKI", email = "xademax@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = ["jsonschema>=4"]
+
+[project.urls]
+Repository = "https://github.com/marmeladema/Peggy"
+
+[project.scripts]
+peggyparse = "peggy.__main__:main"
+peggyconv = "peggy.convert:main"
+
+[tool.setuptools]
+packages = ["peggy", "peggy.grammars"]
+
+[tool.setuptools.package-data]
+peggy = ["grammar.json"]
+"peggy.grammars" = ["*.json", "*.peg", "*.pegjs"]
+
+[tool.yapf]
+based_on_style = "pep8"
+spaces_before_comment = 4
+use_tabs = true
+each_dict_entry_on_separate_line = true
+continuation_align_style = "SPACE"
+dedent_closing_brackets = true
+spaces_around_default_or_named_assign = true

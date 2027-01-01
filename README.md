@@ -1,35 +1,45 @@
 Peggy
-====
+=====
 
-Peggy is a parser generator for Parsing Expression Grammars (PEGs) written in Python.
+Peggy is an experimental toolkit for Parsing Expression Grammars (PEGs),
+written in Python.
+
+A grammar is first converted to a JSON description, which is then interpreted
+by a stack-based state machine to parse some input and build an AST.
 
 Features
 --------
-* Fast
-* Low memory requirement
-* Multiple target languages
-  - Python
-  - C (not yet ready)
+* Reads grammars written in [Waxeye](https://waxeye.org/) or
+  [PEG.js](https://pegjs.org/) syntax (partial support for both)
 * AST generation
-* Can handle left-recursion
-* No dependencies
+* Left-recursive rules (without operator precedence or associativity)
 
-Dependencies
+Peggy does not generate standalone parsers: the Python and C code generators
+were removed in 2019 when the engine was rewritten.
+
+Installation
 ------------
-* Python (tested on 2.6)
-* argparse module for Python
+Python 3.11 or later is required. From a checkout:
+
+    $ python3 -m venv .venv
+    $ .venv/bin/pip install -e .
 
 Running
 -------
-Running this command:
-  `$ ./peggen --language python --output example my_grammar.peg`
-will create a file `example.py` containing python code
-which can parse data according to the grammar describe in `my_grammar.peg`.
+Convert a grammar to its JSON description, then parse a file starting from
+one of its rules:
 
-To get some help, you can always try:
-  `$ ./peggen --help`
+    $ .venv/bin/peggyconv waxeye tests/grammars/calc.peg calc.json
+    $ echo -n '1+2*3' > input.txt
+    $ .venv/bin/peggyparse calc.json Expr input.txt
+
+`python -m peggy.convert` and `python -m peggy` are equivalent. Without an
+input file, `peggyparse` reads standard input.
+
+Testing
+-------
+    $ .venv/bin/python -m unittest
 
 License
 -------
 All files are under the permissive MIT license.
-Feel free to contribute, report bugs & improve the beast :)

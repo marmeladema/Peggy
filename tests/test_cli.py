@@ -1,0 +1,60 @@
+import contextlib
+import io
+import json
+import os
+import tempfile
+import unittest
+
+import peggy.__main__
+import peggy.convert
+
+grammars = os.path.join(os.path.dirname(__file__), 'grammars')
+peg_path = os.path.join(grammars, 'calc.peg')
+json_path = os.path.join(grammars, 'calc.json')
+
+
+class TestCli(unittest.TestCase):
+	def run_main(self, main, *args):
+		stdout = io.StringIO()
+		with contextlib.redirect_stdout(stdout):
+			main(list(args))
+		return stdout.getvalue()
+
+	def setUp(self):
+		tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(tmp.cleanup)
+		self.tmp = tmp.name
+		with open(json_path, encoding = 'utf-8') as fd:
+			self.grammar = json.load(fd)
+
+	def test_convert_stdout(self):
+		output = self.run_main(peggy.convert.main, 'waxeye', peg_path)
+		self.assertEqual(json.loads(output), self.grammar)
+
+	def test_convert_file(self):
+		path = os.path.join(self.tmp, 'out.json')
+		output = self.run_main(peggy.convert.main, 'waxeye', peg_path, path)
+		self.assertEqual(output, '')
+		with open(path, encoding = 'utf-8') as fd:
+			self.assertEqual(json.load(fd), self.grammar)
+
+	def test_convert_failure_keeps_output(self):
+		bad = os.path.join(self.tmp, 'bad.peg')
+		path = os.path.join(self.tmp, 'out.json')
+		with open(bad, 'w', encoding = 'utf-8') as fd:
+			fd.write('not a grammar')
+		with open(path, 'w', encoding = 'utf-8') as fd:
+			fd.write('previous')
+		with self.assertRaises(RuntimeError):
+			self.run_main(peggy.convert.main, 'waxeye', bad, path)
+		with open(path, encoding = 'utf-8') as fd:
+			self.assertEqual(fd.read(), 'previous')
+
+	def test_parse(self):
+		path = os.path.join(self.tmp, 'input.txt')
+		with open(path, 'w', encoding = 'utf-8') as fd:
+			fd.write('1+2*3')
+		output = self.run_main(
+		    peggy.__main__.main, json_path, 'Expr', path
+		)
+		self.assertIn('CALL:Expr[0:5]', output)
