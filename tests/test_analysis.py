@@ -7,7 +7,9 @@ import warnings
 
 import peggy.convert
 import peggy.grammars
-from peggy.analysis import AmbiguityWarning, ambiguous_rules
+from peggy.analysis import (
+    AmbiguityWarning, ambiguous_rules, mutually_recursive_rules
+)
 
 grammars = os.path.join(os.path.dirname(__file__), 'grammars')
 
@@ -65,6 +67,33 @@ class TestAmbiguousRules(unittest.TestCase):
 		for name, grammar in peggy.grammars.all.items():
 			with self.subTest(name = name):
 				self.assertEqual(ambiguous_rules(grammar['tree']), [])
+
+
+class TestMutuallyRecursiveRules(unittest.TestCase):
+	def check(self, source, expected):
+		with self.subTest(source = source):
+			ast = peggy.grammars.parse('waxeye', source)
+			parser = peggy.grammars.convert('waxeye', source, ast)
+			self.assertEqual(
+			    mutually_recursive_rules(json.loads(parser.json())), expected
+			)
+
+	def test_rules(self):
+		self.check("S <- 'a' S | 'b'", {'S': set()})
+		self.check("S <- S 'a' | 'b'", {'S': {'S'}})
+		self.check(
+		    "S <- A | T\nA <- S 'a'\nT <- T 'b' | '(' S ')'", {
+		        'S': {'S', 'A'},
+		        'A': {'S', 'A'},
+		        'T': {'T'},
+		    }
+		)
+
+	def test_nullable_and_predicates(self):
+		both = {'S': {'S', 'A'}, 'A': {'S', 'A'}}
+		self.check("S <- ?'x' A | 'b'\nA <- S 'a'", both)
+		self.check("S <- !A 'b'\nA <- S 'a'", both)
+		self.check("S <- &'x' A | 'b'\nA <- S 'a'", both)
 
 
 class TestWarning(unittest.TestCase):

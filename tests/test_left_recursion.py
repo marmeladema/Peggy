@@ -87,6 +87,26 @@ class TestLeftRecursion(unittest.TestCase):
 		    'S(S(P(S(P(1)))) P(2))'
 		)
 
+	def test_mutually_recursive_rules(self):
+		# the result of a rule must not depend on whether it was already matched
+		# from scratch at the same position
+		source = "S <- *A | 'b' S A\nA <- (S | [ab]) (S [ab])"
+		self.assertEqual(convert(source).parse('abab', 'S')['length'], 4)
+		source = "S <- *(A [ab])\nA <- +S"
+		self.assertEqual(convert(source).parse('bab', 'S')['length'], 1)
+
+	def test_deep_nesting_with_mutual_recursion(self):
+		parser = convert(
+		    "S <- C | I | P | [a-z]\nC <- S '(' S ')'\nI <- S '[' S ']'\n"
+		    "P <- '(' S ')'"
+		)
+		counts = []
+		for depth in (10, 20):
+			data = 'f(' * depth + 'x' + ')' * depth
+			self.assertEqual(parser.parse(data, 'S')['length'], len(data))
+			counts.append(parser._count)
+		self.assertLess(counts[1], counts[0] * 2.5)
+
 	def test_deep_nesting(self):
 		# the number of iterations must not explode with the depth
 		parser = convert("S <- S '+' T | T\nT <- T '*' F | F\nF <- '(' S ')' | '1'")

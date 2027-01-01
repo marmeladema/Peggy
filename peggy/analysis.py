@@ -79,6 +79,40 @@ def closure(calls):
 	return result
 
 
+def start_calls(node, nullable):
+	"""
+	Names of the rules which a node can directly call at its own position.
+
+	Unlike edge_calls(), this includes the calls made by predicates.
+	"""
+	if node['type'] == 'CALL':
+		return {node['data']}
+	if node['type'] == 'RULE':
+		return start_calls(node['data'], nullable)
+	calls = set()
+	if node['type'] in ('SEQUENCE', 'CHOICE'):
+		for child in node['data']:
+			calls |= start_calls(child, nullable)
+			if node['type'] == 'SEQUENCE' and not is_nullable(child, nullable):
+				break
+	return calls
+
+
+def mutually_recursive_rules(grammar):
+	"""
+	For each rule, names of the rules which it can call at its own position and
+	which can do the same with it. Empty unless the rule is left-recursive.
+	"""
+	nullable = nullable_rules(grammar)
+	reached = closure(
+	    {name: start_calls(rule, nullable) for name, rule in grammar.items()}
+	)
+	return {
+	    name: {other for other in reached[name] if name in reached[other]}
+	    for name in grammar
+	}
+
+
 def outer_sequences(node, nullable):
 	"""
 	Sequences which can be all that a node matches.
