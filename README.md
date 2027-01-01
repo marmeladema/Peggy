@@ -34,7 +34,8 @@ one of its rules:
     $ .venv/bin/peggyparse calc.json Expr input.txt
 
 `python -m peggy.convert` and `python -m peggy` are equivalent. Without an
-input file, `peggyparse` reads standard input.
+input file, `peggyparse` reads standard input. Its exit status is 0 only if the
+whole input was parsed.
 
 Testing
 -------

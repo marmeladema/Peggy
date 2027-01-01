@@ -2,6 +2,8 @@ import contextlib
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -58,3 +60,19 @@ class TestCli(unittest.TestCase):
 		    peggy.__main__.main, json_path, 'Expr', path
 		)
 		self.assertIn('CALL:Expr[0:5]', output)
+
+	def test_parse_status(self):
+		for data, status, message in (
+		    ('1+2', 0, ''),
+		    ('1+b', 1, 'Could only parse 1 of 3 characters of the input\n'),
+		    ('b+b', 1, 'Could not parse the input\n'),
+		):
+			with self.subTest(data = data):
+				process = subprocess.run(
+				    [sys.executable, '-m', 'peggy', json_path, 'Expr'],
+				    input = data,
+				    capture_output = True,
+				    encoding = 'utf-8'
+				)
+				self.assertEqual(process.returncode, status)
+				self.assertEqual(process.stderr, message)
