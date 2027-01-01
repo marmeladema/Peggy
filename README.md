@@ -38,6 +38,19 @@ one of its rules:
 input file, `peggyparse` reads standard input. Its exit status is 0 only if the
 whole input was parsed.
 
+Tree nodes
+----------
+In Waxeye grammars, the arrow of a rule tells which nodes it creates:
+
+* `A <- ...` always creates a node
+* `A <= ...` creates a node, unless it would have exactly one child, which then
+  takes its place
+* `A <: ...` never creates any node, nor do the rules it calls
+
+Only rules create nodes: the text matched by literals and character classes is not
+a child. With `A <= '-' B | B`, both `-1` and `1` give the node of `B`. Use a rule
+for the sign, such as `Minus <- '-'`, to tell them apart.
+
 Operator precedence
 -------------------
 Use one rule per level of precedence, from the loosest to the tightest. Recurse

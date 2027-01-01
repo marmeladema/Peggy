@@ -16,9 +16,20 @@ grammar_schema = json.loads(
 
 ast_priority = {
     'BUILD': 0,
-    'SKIP': 1,
-    'VOID': 2,
+    'PRUNE': 1,
+    'SKIP': 2,
+    'VOID': 3,
 }
+
+
+def prune(nodes):
+	"""
+	Replace the nodes which have a single child by this child.
+	"""
+	return [
+	    node['children'][0] if len(node['children']) == 1 else node
+	    for node in nodes
+	]
 
 
 class Peggy:
@@ -241,11 +252,7 @@ class Peggy:
 			                                                           ] > 0:
 				head['length'] += self._last_state['length']
 				if self._last_state['ast'] == 'PRUNE':
-					for node in self._last_state['nodes']:
-						if len(node['children']) == 1:
-							head['children'].append(node['children'][0])
-						else:
-							head['children'].append(node)
+					head['children'].extend(prune(self._last_state['nodes']))
 				elif self._last_state['ast'] == 'BUILD':
 					head['children'].extend(self._last_state['nodes'])
 				elif self._last_state['ast'] == 'SKIP':
@@ -399,7 +406,7 @@ class Peggy:
 						# if it is needed to reach the minimum.
 						empty = head['length'] == head['consumed']
 						head['consumed'] = head['length']
-						if head['ast'] in ['BUILD'] and not (
+						if head['ast'] in ['BUILD', 'PRUNE'] and not (
 						    empty
 						    and head['count'] >= head['step'].get('min', 1)
 						):
@@ -429,6 +436,9 @@ class Peggy:
 				if self._stack[-1]['error'] is not None:
 					self._last_state = self.pop()
 			self._count += 1
+		if self._last_state['ast'] == 'PRUNE':
+			# there is no parent to do it
+			self._last_state['nodes'] = prune(self._last_state['nodes'])
 		return self._last_state
 
 
