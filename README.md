@@ -10,7 +10,8 @@ by a stack-based state machine to parse some input and build an AST.
 Features
 --------
 * Reads grammars written in [Waxeye](https://waxeye.org/) or
-  [PEG.js](https://pegjs.org/) syntax (partial support for both)
+  [PEG.js](https://pegjs.org/) syntax (partial support for both: labels, actions
+  and code blocks are not supported)
 * AST generation
 * Left-recursive rules, with one rule per level of operator precedence
 
