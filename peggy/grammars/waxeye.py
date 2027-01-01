@@ -1,45 +1,16 @@
 import peggy
 from .modifiers import predicate, repeat
-
-EscapeChar = {
-    'a': '\a',
-    'b': '\b',
-    'f': '\f',
-    'n': '\n',
-    'r': '\r',
-    't': '\t',
-    'v': '\v',
-    '\\': '\\',
-    '"': '"',
-    '\'': '\'',
-    '-': '-',
-    ']': ']',
-}
-
-
-def item2json(ast, data):
-	s = peggy.astdata(ast, data)
-	assert (s)
-	assert (ast['step']['type'] == 'CALL')
-	if ast['step']['data'] == 'Char':
-		if s[0] == '\\':
-			return ord(EscapeChar[s[1:]])
-		return ord(s)
-	elif ast['step']['data'] == 'Hex':
-		assert (s[0] == '\\' and s[1] == '<' and s[-1] == '>')
-		return ord(bytes.fromhex(s[2:-1]).decode('utf-8'))
-	else:
-		raise RuntimeError('Invalid range item {}'.format(s))
+from .text import char2code, literal2text
 
 
 def range2json(ast, data, unit):
 	assert (ast['step']['type'] == 'CALL')
 	assert (ast['step']['data'] == 'Range')
 	if len(ast['children']) == 1:
-		unit['data'].append(item2json(ast['children'][0], data))
+		unit['data'].append(char2code(ast['children'][0], data))
 	elif len(ast['children']) == 2:
-		a = item2json(ast['children'][0], data)
-		b = item2json(ast['children'][1], data)
+		a = char2code(ast['children'][0], data)
+		b = char2code(ast['children'][1], data)
 		for c in range(a, b + 1):
 			unit['data'].append(c)
 	else:
@@ -57,16 +28,12 @@ def unit2json(ast, data):
 	if ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'Literal':
 		unit['type'] = 'STRING'
-		unit['data'] = peggy.astdata(
-		    ast['children'][0], data
-		).strip()[1:-1].encode('utf-8').decode('unicode_escape')
+		unit['data'] = literal2text(ast['children'][0], data)
 		unit['ast'] = 'VOID'
 	elif ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'CaseLiteral':
 		unit['type'] = 'STRINGI'
-		unit['data'] = peggy.astdata(
-		    ast['children'][0], data
-		).strip()[1:-1].encode('utf-8').decode('unicode_escape')
+		unit['data'] = literal2text(ast['children'][0], data)
 		unit['ast'] = 'VOID'
 	elif ast['children'][0]['step']['type'] == 'CALL' and ast['children'][0][
 	    'step']['data'] == 'Identifier':

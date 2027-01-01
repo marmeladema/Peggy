@@ -1,4 +1,5 @@
 import peggy
+from .text import unescape
 
 
 def object2json(ast, data):
@@ -35,7 +36,7 @@ def node2json(ast, data):
 	elif ast['step']['data'] == 'String':
 		str = peggy.astdata(ast, data)
 		assert (str[0] == '"' and str[-1] == '"')
-		return str[1:-1].encode('utf-8').decode('unicode_escape')
+		return unescape(str[1:-1])
 	elif ast['step']['data'] == 'Number':
 		num = peggy.astdata(ast, data)
 		try:
