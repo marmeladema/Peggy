@@ -10,8 +10,8 @@ def range2json(ast, data, unit):
 	elif len(ast.children) == 2:
 		a = char2code(ast.children[0], data)
 		b = char2code(ast.children[1], data)
-		for c in range(a, b + 1):
-			unit['data'].append(c)
+		if a <= b:
+			unit['data'].add(a, b)
 	else:
 		raise RuntimeError()
 

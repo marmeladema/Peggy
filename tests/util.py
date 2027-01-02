@@ -1,10 +1,40 @@
 import difflib
+import sys
 import unittest
 import tempfile
 import json
 
 import peggy
+import peggy.analysis
+import peggy.chars
 import peggy.grammars
+
+
+def count_lines(func, *args):
+	"""
+	Number of lines of peggy/analysis.py and peggy/chars.py executed by a call:
+	unlike the time it takes, this does not depend on the computer. What is done
+	inside functions written in C, such as the union of two sets, is not seen.
+	"""
+	files = (peggy.analysis.__file__, peggy.chars.__file__)
+	count = 0
+
+	def trace_line(frame, event, arg):
+		nonlocal count
+		count += event == 'line'
+		return trace_line
+
+	def trace_call(frame, event, arg):
+		if frame.f_code.co_filename in files:
+			return trace_line
+
+	previous = sys.gettrace()
+	sys.settrace(trace_call)
+	try:
+		func(*args)
+	finally:
+		sys.settrace(previous)
+	return count
 
 
 class PeggyTestCase(unittest.TestCase):

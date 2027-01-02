@@ -2,17 +2,16 @@ import contextlib
 import io
 import json
 import os
-import sys
 import unittest
 import warnings
 
-import peggy.analysis
 import peggy.convert
 import peggy.grammars
 from peggy.analysis import (
     AmbiguityWarning, ambiguous_rules, first_chars_of_rules,
     mutually_recursive_rules, nullable_rules, retried_rules
 )
+from .util import count_lines
 
 grammars = os.path.join(os.path.dirname(__file__), 'grammars')
 
@@ -112,6 +111,7 @@ class TestRetriedRules(unittest.TestCase):
 		    "S <- ?A B\nA <- 'a'\nB <- 'b'",
 		    "S <- !A B\nA <- 'a'\nB <- 'b'",
 		    "S <- '[' ?(S *(',' S)) ']' | 'n'",
+		    "S <- (A 'a' | 'b') A\nA <- 'x'",
 		):
 			with self.subTest(source = source):
 				self.assertEqual(retried_rules(self.convert(source)._grammar), set())
@@ -144,6 +144,8 @@ class TestRetriedRules(unittest.TestCase):
 	def test_indirect(self):
 		for source, expected in (
 		    ("S <- A 'a' | A 'b'\nA <- B\nB <- C\nC <- 'x'", {'A', 'B', 'C'}),
+		    # A is tried again after the second alternative, which matches nothing
+		    ("S <- (A 'a' | ?'b') A\nA <- 'x'", {'A'}),
 		    # only because they are left-recursive
 		    ("S <- A 'a'\nA <- S 'b'", {'S', 'A'}),
 		    # B can be followed by 'w', as it ends A which is followed by it in B
@@ -164,32 +166,6 @@ class TestRetriedRules(unittest.TestCase):
 		self.assertEqual(retried_rules(tree), {'Escaped'})
 
 
-def count_lines(func, *args):
-	"""
-	Number of lines of peggy/analysis.py executed by a call: unlike the time it
-	takes, this does not depend on the computer. What is done inside functions
-	written in C, such as the union of two sets, is not seen.
-	"""
-	count = 0
-
-	def trace_line(frame, event, arg):
-		nonlocal count
-		count += event == 'line'
-		return trace_line
-
-	def trace_call(frame, event, arg):
-		if frame.f_code.co_filename == peggy.analysis.__file__:
-			return trace_line
-
-	previous = sys.gettrace()
-	sys.settrace(trace_call)
-	try:
-		func(*args)
-	finally:
-		sys.settrace(previous)
-	return count
-
-
 class TestFirstChars(unittest.TestCase):
 	def check(self, source, predicates, expected):
 		with self.subTest(source = source, predicates = predicates):
@@ -208,6 +184,57 @@ class TestFirstChars(unittest.TestCase):
 		source = "S <- !A 'b'\nA <- 'a'"
 		self.check(source, False, (False, [b, b]))
 		self.check(source, True, (False, [a, b]))
+
+	def test_unsorted(self):
+		# grammars written as JSON are not always tidy
+		node = {'type': 'RANGE', 'data': [120, 122, 97, 99, 98, 100]}
+		grammar = {'S': {'type': 'RULE', 'data': node}}
+		rules = first_chars_of_rules(grammar)
+		self.assertEqual(rules, {'S': (False, [97, 100, 120, 122])})
+
+
+class TestWideGrammars(unittest.TestCase):
+	def test_linear(self):
+		"""
+		Many characters which are not next to each other cannot be merged.
+		"""
+		def text(i):
+			return {'type': 'STRING', 'data': chr(1000 + i * 2)}
+
+		def rule(kind, children):
+			return {'type': 'RULE', 'data': {'type': kind, 'data': children}}
+
+		def call(name):
+			return {'type': 'CALL', 'data': name}
+
+		def literals(count):
+			return {'S': rule('CHOICE', [text(i) for i in range(count)])}
+
+		def reversed_literals(count):
+			return {'S': rule('CHOICE', [text(-i) for i in range(count)])}
+
+		def optional_literals(count):
+			children = [{**text(i), 'min': 0} for i in range(count)]
+			return {'S': rule('SEQUENCE', children)}
+
+		def callers(count):
+			names = ['A{}'.format(i) for i in range(count)]
+			grammar = {'S': rule('CHOICE', [call(name) for name in names])}
+			for i, name in enumerate(names):
+				grammar[name] = rule('SEQUENCE', [call('B'), text(i)])
+			grammar['B'] = rule('CHOICE', [text(-1)])
+			return grammar
+
+		for create in (literals, reversed_literals, optional_literals, callers):
+			for function in (first_chars_of_rules, retried_rules):
+				with self.subTest(
+				    grammar = create.__name__, function = function.__name__
+				):
+					short, long = (
+					    count_lines(function, create(count)) for count in (40, 80)
+					)
+					self.assertGreater(short, 0)
+					self.assertLess(long, short * 2.2)
 
 
 class TestLongChains(unittest.TestCase):

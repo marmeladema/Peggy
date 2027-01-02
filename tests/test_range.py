@@ -1,5 +1,6 @@
 import copy
 import pickle
+import random
 
 import peggy
 from peggy.chars import case_table, case_variants
@@ -53,6 +54,18 @@ class TestRange(util.PeggyTestCase):
 		self.assertIn(7, r)
 		self.assertNotIn(8, r)
 
+	def test_contains_is_fast(self):
+		# this is done while parsing, for each character which is not common
+		counts = []
+		for count in (40, 80):
+			r = peggy.Range()
+			for i in range(count):
+				r.append(i * 2)
+			self.assertIn(r[-1], r)
+			counts.append(util.count_lines(r.__contains__, r[-1]))
+		self.assertGreater(counts[0], 0)
+		self.assertEqual(counts[0], counts[1])
+
 	def test_copy(self):
 		copies = {
 		    'copy.copy': copy.copy,
@@ -85,6 +98,46 @@ class TestRange(util.PeggyTestCase):
 			with self.subTest(other = other):
 				self.assertEqual(r.overlaps(peggy.Range(other)), expected)
 				self.assertEqual(peggy.Range(other).overlaps(r), expected)
+
+	def test_random(self):
+		"""
+		Compare with sets of integers, which are much simpler.
+		"""
+		rng = random.Random(0)
+
+		def interval():
+			a = rng.randrange(40)
+			return a, a + rng.choice((0, 0, 1, 2, 8))
+
+		def create():
+			r, chars = peggy.Range(), set()
+			for _ in range(rng.randrange(12)):
+				a, b = interval()
+				r.add(a, b)
+				chars.update(range(a, b + 1))
+			return r, chars
+
+		def intervals(chars):
+			result = []
+			for c in sorted(chars):
+				if result and result[-1] == c - 1:
+					result[-1] = c
+				else:
+					result += [c, c]
+			return result
+
+		for _ in range(1000):
+			r, chars = create()
+			other, other_chars = create()
+			self.assertEqual(r, intervals(chars))
+			self.assertEqual({c for c in range(-1, 60) if c in r}, chars)
+			self.assertEqual(r.overlaps(other), not chars.isdisjoint(other_chars))
+			c, _ = interval()
+			r.append(c)
+			chars.add(c)
+			self.assertEqual(r, intervals(chars))
+			r.extend(other)
+			self.assertEqual(r, intervals(chars | other_chars))
 
 
 class TestCaseVariants(util.PeggyTestCase):
