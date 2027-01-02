@@ -29,7 +29,7 @@ class Result:
 	matched otherwise. `nodes` has the trees it created: one, or none if this rule
 	does not create any. `furthest` is the last position where something could not
 	be matched, which is usually where the input is wrong, and `count` the number
-	of attempts to match a part of the grammar.
+	of steps made by the engine. A whole token can take a single one.
 	"""
 	__slots__ = ('error', 'length', 'nodes', 'furthest', 'count')
 

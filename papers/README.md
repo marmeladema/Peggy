@@ -146,7 +146,7 @@ Roberto Ierusalimschy. Software: Practice and Experience 39, 2009. 18,000 words,
 
 Captures record positions while matching, and values are only built after success.
 
-**For Peggy.** The best source of engine optimizations. Peggy already has the equivalent of head fails, but repeats character classes one character at a time through its generic loop. Matching a whole span at once would suit Python well. Recording captures and building nodes at the end would avoid creating nodes which backtracking throws away.
+**For Peggy.** The best source of engine optimizations. Peggy already has the equivalent of head fails, and of spans since `matchers.py` was added. Recording captures and building nodes at the end would avoid creating nodes which backtracking throws away.
 
 **Fetch if** working on the engine: section 4 is short and describes each instruction. The list above is enough to choose what to try.
 
@@ -158,7 +158,7 @@ Jan Kurš et al. Science of Computer Programming 161, 2018. 17,000 words, `2018-
 
 2 to 4 times faster for context-free grammars, 10 to 20 times for context-sensitive ones, about 10% slower than a hand-written parser.
 
-**For Peggy.** The same approach as `compile_grammar()`, taken much further. The SKIP and VOID modes are already recognizers. Regular parts of a grammar, such as tokens, could be handed over to the `re` module, which should be a large speedup in pure Python, but is not measured yet. Python 3.11 has atomic groups and possessive repetitions, which match without backtracking like PEGs.
+**For Peggy.** The same approach as `compile_grammar()`, taken much further. The SKIP and VOID modes are already recognizers. The parts which create no trees and are not recursive, such as tokens, are matched by nested functions (`matchers.py`): parsing jQuery is 1.5 times faster. Handing them over to the `re` module, with atomic groups and possessive repetitions, was measured at 2.1 times but rejected: it depends on a module we do not control, does not tell where it failed, and cannot use our cache.
 
 **Fetch if** deciding which expressions are regular, or how to combine tokens with choices (section 3). The list of strategies above is enough to plan.
 

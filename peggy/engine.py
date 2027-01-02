@@ -5,8 +5,8 @@ Nodes waiting for the result of another one are on a stack rather than being
 handled by recursive functions, as the depth of these is limited by Python.
 """
 from .nodes import (
-    AnyCharacter, Call, CaselessText, Characters, Choice, Mode, Predicate, Repeat,
-    Sequence, Text
+    AnyCharacter, Call, CaselessText, Characters, Choice, Fragment, Mode,
+    Predicate, Repeat, Sequence, Text
 )
 from .tree import Tree
 
@@ -53,6 +53,18 @@ class CallFrame:
 		self.dependent = False
 
 
+class State:
+	"""
+	What the functions of matchers.py share with the engine: the last position where
+	something failed, and the cached results of each rule.
+	"""
+	__slots__ = ('furthest', 'caches')
+
+	def __init__(self, caches):
+		self.furthest = 0
+		self.caches = caches
+
+
 def build(mode, rule, start, end, trees):
 	"""
 	Trees to give to the parent of a node which found some `trees`.
@@ -91,6 +103,7 @@ def run(rules, rule, text, debug = False):
 	# results by position, for each rule which is worth it: the trees are None if
 	# they were not created
 	caches = [{} if other.retried else None for other in rules.values()]
+	state = State(caches)
 	furthest = 0
 	count = 0
 
@@ -110,12 +123,17 @@ def run(rules, rule, text, debug = False):
 		    and not node.first[text[position]]
 		):
 			end = FAILED
+			kind = None
 		elif kind is Call:
 			rule = node.rule
 			cache = caches[rule.index]
 			forget = void or node.mode is Mode.VOID
 			result = None
-			if rule.recursive:
+			if rule.match is not None and (forget or rule.treeless):
+				# this also takes care of the cache and of noting failures
+				result = rule.match(text, position, state), ()
+				kind = Fragment
+			elif rule.recursive:
 				index = active.get((rule, position))
 				if index is not None:
 					# Left recursion: use the best result found so far. Whatever is
@@ -163,6 +181,8 @@ def run(rules, rule, text, debug = False):
 				node = alternatives[0]
 				continue
 			end = FAILED
+		elif kind is Fragment:
+			end = node.match(text, position, state)
 		elif kind is Sequence:
 			stack.append(Frame(node, position))
 			node = node.nodes[0]
@@ -188,7 +208,7 @@ def run(rules, rule, text, debug = False):
 			stack.append(Frame(node, position))
 			node = node.node
 			continue
-		if end == FAILED and position > furthest:
+		if end == FAILED and position > furthest and kind is not Fragment:
 			furthest = position
 
 		# Give the result to the nodes waiting for it, until one of them needs to
@@ -283,4 +303,4 @@ def run(rules, rule, text, debug = False):
 				# trees of what matched nothing are not kept
 				trees = ()
 		else:
-			return end, trees, furthest, count
+			return end, trees, max(furthest, state.furthest), count
