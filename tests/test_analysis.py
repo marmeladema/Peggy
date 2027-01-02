@@ -2,13 +2,16 @@ import contextlib
 import io
 import json
 import os
+import sys
 import unittest
 import warnings
 
+import peggy.analysis
 import peggy.convert
 import peggy.grammars
 from peggy.analysis import (
-    AmbiguityWarning, ambiguous_rules, mutually_recursive_rules, retried_rules
+    AmbiguityWarning, ambiguous_rules, first_chars_of_rules,
+    mutually_recursive_rules, nullable_rules, retried_rules
 )
 
 grammars = os.path.join(os.path.dirname(__file__), 'grammars')
@@ -138,9 +141,206 @@ class TestRetriedRules(unittest.TestCase):
 					counts.append(ast.count)
 				self.assertLess(counts[1], counts[0] * 2.5)
 
+	def test_indirect(self):
+		for source, expected in (
+		    ("S <- A 'a' | A 'b'\nA <- B\nB <- C\nC <- 'x'", {'A', 'B', 'C'}),
+		    # only because they are left-recursive
+		    ("S <- A 'a'\nA <- S 'b'", {'S', 'A'}),
+		    # B can be followed by 'w', as it ends A which is followed by it in B
+		    (
+		        "S <- A\nA <- 'a' B\nB <- 'x' A 'w' | 'y' ?('w' C)\nC <- 'c'",
+		        {'C'}
+		    ),
+		    # same with a single rule
+		    ("S <- 'a' S 'w' | 'y' ?('w' C)\nC <- 'c'", {'C'}),
+		):
+			with self.subTest(source = source):
+				self.assertEqual(
+				    retried_rules(self.convert(source)._grammar), expected
+				)
+
 	def test_json(self):
 		tree = peggy.grammars.all['json']['tree']
 		self.assertEqual(retried_rules(tree), {'Escaped'})
+
+
+def count_lines(func, *args):
+	"""
+	Number of lines of peggy/analysis.py executed by a call: unlike the time it
+	takes, this does not depend on the computer. What is done inside functions
+	written in C, such as the union of two sets, is not seen.
+	"""
+	count = 0
+
+	def trace_line(frame, event, arg):
+		nonlocal count
+		count += event == 'line'
+		return trace_line
+
+	def trace_call(frame, event, arg):
+		if frame.f_code.co_filename == peggy.analysis.__file__:
+			return trace_line
+
+	previous = sys.gettrace()
+	sys.settrace(trace_call)
+	try:
+		func(*args)
+	finally:
+		sys.settrace(previous)
+	return count
+
+
+class TestFirstChars(unittest.TestCase):
+	def check(self, source, predicates, expected):
+		with self.subTest(source = source, predicates = predicates):
+			ast = peggy.grammars.parse('waxeye', source)
+			parser = peggy.grammars.convert('waxeye', source, ast)
+			rules = first_chars_of_rules(parser._grammar, predicates)
+			self.assertEqual(rules['S'], expected)
+
+	def test_recursive(self):
+		# 'a' can only be first because S can match nothing
+		a, b = ord('a'), ord('b')
+		self.check("S <- S 'a' | ?'b'", False, (True, [a, b]))
+
+	def test_predicates(self):
+		a, b = ord('a'), ord('b')
+		source = "S <- !A 'b'\nA <- 'a'"
+		self.check(source, False, (False, [b, b]))
+		self.check(source, True, (False, [a, b]))
+
+
+class TestLongChains(unittest.TestCase):
+	# Rules calling the next one, the last rule, and the start rule. The rules are
+	# given their own number, the next one and the previous one.
+	chains = (
+	    ("A{} <- A{} 'x'", "'y'", "A0"),
+	    ("A{} <- 'x' A{}", "'y'", "A0"),
+	    # every rule can match nothing
+	    ("A{} <- A{} ?'x'", "?'y'", "A0"),
+	    # what follows the first rule also follows all the others
+	    ("A{} <- 'x' A{}", "'y'", "A0 'z'"),
+	    # every rule is recursive, at the same position or not
+	    ("A{} <- A{} 'x'", "A0 'x' | 'y'", "A0"),
+	    ("A{} <- 'x' A{}", "'x' A0 | 'y'", "A0 'z'"),
+	    # every rule calls both the next one and the previous one
+	    ("A{0} <- A{1} 'x' ?A{2}", "'y' ?A{2}", "A{0}"),
+	    ("A{0} <- 'x' A{1} | 'y' A{2} 'x'", "'y' ?A{2}", "A{0} 'z'"),
+	)
+
+	def convert(self, chain, count):
+		rule, last, start = chain
+		numbers = [(i, i + 1, max(i - 1, 0)) for i in range(count + 1)]
+		lines = ['S <- ' + start.format(*numbers[-1])]
+		lines += [rule.format(*n) for n in numbers[:-1]]
+		lines.append('A{} <- '.format(count) + last.format(*numbers[-1]))
+		source = '\n'.join(lines)
+		ast = peggy.grammars.parse('waxeye', source)
+		self.assertEqual(ast.length, len(source))
+		return peggy.grammars.convert('waxeye', source, ast)
+
+	def test_linear(self):
+		functions = (
+		    nullable_rules,
+		    first_chars_of_rules,
+		    mutually_recursive_rules,
+		    ambiguous_rules,
+		    retried_rules,
+		)
+		for chain in self.chains:
+			sizes = [self.convert(chain, n)._grammar for n in (40, 80)]
+			for function in functions:
+				# the time must not depend on the order of the rules either
+				for order in (list, reversed):
+					with self.subTest(
+					    chain = chain,
+					    function = function.__name__,
+					    order = order.__name__
+					):
+						short, long = (
+						    count_lines(function, dict(order(grammar.items())))
+						    for grammar in sizes
+						)
+						self.assertGreater(short, 0)
+						# it would tend to 4 times as much if it was quadratic
+						self.assertLess(long, short * 2.2)
+
+	def test_results(self):
+		count = 50
+		names = {'A{}'.format(i) for i in range(count + 1)}
+		left, right, nullable, followed, left_cycle, right_cycle, both, _ = (
+		    self.convert(chain, count) for chain in self.chains
+		)
+		for parser in (left, right, followed, left_cycle, right_cycle, both):
+			self.assertEqual(nullable_rules(parser._grammar), set())
+		self.assertEqual(nullable_rules(nullable._grammar), names | {'S'})
+
+		x, y = ord('x'), ord('y')
+		for parser, expected in (
+		    (left, (False, [y, y])),
+		    (nullable, (True, [x, y])),
+		    (left_cycle, (False, [y, y])),
+		    (both, (False, [y, y])),
+		):
+			rules = first_chars_of_rules(parser._grammar)
+			nothing, _ = expected
+			self.assertEqual(
+			    rules.pop('A{}'.format(count)), (nothing, [y, y])
+			)
+			self.assertEqual(rules, dict.fromkeys(rules, expected))
+
+		for parser in (left, right, nullable, followed, right_cycle, both):
+			recursive = mutually_recursive_rules(parser._grammar)
+			self.assertEqual(recursive, dict.fromkeys(names | {'S'}, set()))
+		recursive = mutually_recursive_rules(left_cycle._grammar)
+		self.assertEqual(recursive, {**dict.fromkeys(names, names), 'S': set()})
+		self.assertEqual(retried_rules(left_cycle._grammar), names)
+
+		for parser, data in (
+		    (left, 'y' + 'x' * count),
+		    (right, 'x' * count + 'y'),
+		    (nullable, 'y' + 'x' * count),
+		    (followed, 'x' * count + 'yz'),
+		    (left_cycle, 'y' + 'x' * (count * 2 + 1)),
+		    (right_cycle, 'x' * (count * 2 + 1) + 'yz'),
+		    (both, 'yyx'),
+		):
+			result = parser.parse(data, 'S')
+			self.assertFalse(result.error)
+			self.assertEqual(result.length, len(data))
+
+	def test_recursive_nullable(self):
+		for source in ("S <- A | ?'x'\nA <- S ?'y'", "S <- A ?'y'\nA <- S | ?'x'"):
+			with self.subTest(source = source):
+				ast = peggy.grammars.parse('waxeye', source)
+				parser = peggy.grammars.convert('waxeye', source, ast)
+				self.assertEqual(nullable_rules(parser._grammar), {'S', 'A'})
+
+	def test_order_of_rules(self):
+		sources = {
+		    name: grammar['tree'] for name, grammar in peggy.grammars.all.items()
+		}
+		for chain in self.chains:
+			sources[chain] = self.convert(chain, 10)._grammar
+		source = "S <- M | A | 'n'\nM <- S '*' S\nA <- S '+' S"
+		ast = peggy.grammars.parse('waxeye', source)
+		with warnings.catch_warnings():
+			warnings.simplefilter('ignore', AmbiguityWarning)
+			parser = peggy.grammars.convert('waxeye', source, ast)
+		sources[source] = parser._grammar
+		self.assertEqual(ambiguous_rules(parser._grammar), ['M', 'A'])
+		for name, grammar in sources.items():
+			backwards = dict(reversed(grammar.items()))
+			with self.subTest(name = name):
+				for function in (
+				    nullable_rules, first_chars_of_rules,
+				    mutually_recursive_rules, retried_rules
+				):
+					self.assertEqual(function(backwards), function(grammar))
+				# these are given in the order of the grammar
+				self.assertEqual(
+				    ambiguous_rules(backwards), ambiguous_rules(grammar)[::-1]
+				)
 
 
 class TestWarning(unittest.TestCase):
