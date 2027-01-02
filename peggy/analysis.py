@@ -1,3 +1,4 @@
+import collections
 import sys
 
 from .chars import Range, case_variants
@@ -5,6 +6,111 @@ from .chars import Range, case_variants
 
 class AmbiguityWarning(UserWarning):
 	pass
+
+
+def all_calls(node):
+	"""
+	Names of all the rules which a node can directly call.
+	"""
+	if node['type'] == 'CALL':
+		return {node['data']}
+	if node['type'] == 'RULE':
+		return all_calls(node['data'])
+	if node['type'] in ('SEQUENCE', 'CHOICE'):
+		return set().union(*map(all_calls, node['data']))
+	return set()
+
+
+def callees_first(calls):
+	"""
+	Names of the rules, each one being after those it calls unless they are
+	recursive.
+	"""
+	order = []
+	seen = set()
+	for start in calls:
+		if start in seen:
+			continue
+		seen.add(start)
+		# names are sorted for the order not to change from one run to another
+		stack = [(start, iter(sorted(calls[start])))]
+		while stack:
+			name, remaining = stack[-1]
+			for called in remaining:
+				if called not in seen:
+					seen.add(called)
+					stack.append((called, iter(sorted(calls[called]))))
+					break
+			else:
+				stack.pop()
+				order.append(name)
+	return order
+
+
+def callers_of(calls):
+	"""
+	Names of the rules which directly call each rule.
+	"""
+	callers = {name: [] for name in calls}
+	for name in calls:
+		for called in calls[name]:
+			callers[called].append(name)
+	return callers
+
+
+def settle(names, update):
+	"""
+	Call `update` with each name, and again with those it returns, which are the
+	ones depending on what has just changed, until there are none left. Each name
+	must only be given once.
+
+	Any order of the names gives the same result, but it is found faster if most
+	of them are after those they depend on.
+	"""
+	todo = collections.deque(names)
+	waiting = set(todo)
+	while todo:
+		name = todo.popleft()
+		waiting.remove(name)
+		for other in update(name):
+			if other not in waiting:
+				waiting.add(other)
+				todo.append(other)
+
+
+def reachable(names, calls):
+	"""
+	The given rules, and all those which they call directly or not.
+	"""
+	seen = set(names)
+	todo = list(seen)
+	while todo:
+		for called in calls[todo.pop()] - seen:
+			seen.add(called)
+			todo.append(called)
+	return seen
+
+
+def components(calls):
+	"""
+	For each rule, names of the rules which it calls, directly or not, and which
+	do the same with it. This always includes the rule itself.
+	"""
+	# Kosaraju's algorithm
+	callers = callers_of(calls)
+	result = {}
+	for start in reversed(callees_first(calls)):
+		if start in result:
+			continue
+		component = {start}
+		todo = [start]
+		while todo:
+			for name in callers[todo.pop()]:
+				if name not in result and name not in component:
+					component.add(name)
+					todo.append(name)
+		result.update(dict.fromkeys(component, frozenset(component)))
+	return result
 
 
 def is_nullable(node, rules):
@@ -26,12 +132,18 @@ def is_nullable(node, rules):
 
 
 def nullable_rules(grammar):
+	calls = {name: all_calls(rule) for name, rule in grammar.items()}
+	callers = callers_of(calls)
 	rules = set()
-	while True:
-		found = {name for name in grammar if is_nullable(grammar[name], rules)}
-		if found == rules:
-			return rules
-		rules = found
+
+	def update(name):
+		if name in rules or not is_nullable(grammar[name], rules):
+			return []
+		rules.add(name)
+		return callers[name]
+
+	settle(callees_first(calls), update)
+	return rules
 
 
 def edge(children, nullable):
@@ -68,22 +180,6 @@ def edge_calls(node, nullable, last):
 	)
 
 
-def closure(calls):
-	"""
-	Extend the calls made by each rule with those made by the called rules.
-	"""
-	result = {}
-	for name in calls:
-		seen = set()
-		todo = [name]
-		while todo:
-			for called in calls[todo.pop()] - seen:
-				seen.add(called)
-				todo.append(called)
-		result[name] = seen
-	return result
-
-
 def start_calls(node, nullable):
 	"""
 	Names of the rules which a node can directly call at its own position.
@@ -109,11 +205,11 @@ def mutually_recursive_rules(grammar):
 	which can do the same with it. Empty unless the rule is left-recursive.
 	"""
 	nullable = nullable_rules(grammar)
-	reached = closure(
-	    {name: start_calls(rule, nullable) for name, rule in grammar.items()}
-	)
+	calls = {name: start_calls(rule, nullable) for name, rule in grammar.items()}
+	groups = components(calls)
 	return {
-	    name: {other for other in reached[name] if name in reached[other]}
+	    name: groups[name]
+	    if len(groups[name]) > 1 or name in calls[name] else frozenset()
 	    for name in grammar
 	}
 
@@ -148,8 +244,8 @@ def ambiguous_rules(grammar):
 	grouped, and the engine gives 1-(2-3) as the last call matches all it can.
 	"""
 	nullable = nullable_rules(grammar)
-	reached = [
-	    closure(
+	recursive = [
+	    components(
 	        {
 	            name: edge_calls(rule, nullable, last)
 	            for name, rule in grammar.items()
@@ -158,8 +254,11 @@ def ambiguous_rules(grammar):
 	]
 
 	def reaches(name, node, last):
-		calls = edge_calls(node, nullable, last)
-		return name in calls or any(name in reached[last][c] for c in calls)
+		# the node is at this end of the rule, which thus calls the same rules
+		# there: see whether one of them calls it back
+		return not recursive[last][name].isdisjoint(
+		    edge_calls(node, nullable, last)
+		)
 
 	def is_ambiguous(name, children):
 		count = len(children)
@@ -229,31 +328,25 @@ def first_chars(node, rules, predicates = False):
 
 
 def first_chars_of_rules(grammar, predicates = False):
+	nullable = nullable_rules(grammar)
+	# first_chars() only looks at the rules called at the start, including by
+	# predicates. Other calls must be left out, as they could give the opposite
+	# order.
+	calls = {name: start_calls(rule, nullable) for name, rule in grammar.items()}
+	callers = callers_of(calls)
 	# Rules can be recursive: start by assuming that they never match, and
 	# iterate until nothing new is discovered.
 	rules = {name: (False, Range()) for name in grammar}
-	changed = True
-	while changed:
-		changed = False
-		for name, rule in grammar.items():
-			result = first_chars(rule, rules, predicates)
-			if result != rules[name]:
-				rules[name] = result
-				changed = True
+
+	def update(name):
+		result = first_chars(grammar[name], rules, predicates)
+		if result == rules[name]:
+			return []
+		rules[name] = result
+		return callers[name]
+
+	settle(callees_first(calls), update)
 	return rules
-
-
-def all_calls(node):
-	"""
-	Names of all the rules which a node can directly call.
-	"""
-	if node['type'] == 'CALL':
-		return {node['data']}
-	if node['type'] == 'RULE':
-		return all_calls(node['data'])
-	if node['type'] in ('SEQUENCE', 'CHOICE'):
-		return set().union(*map(all_calls, node['data']))
-	return set()
 
 
 def retried_rules(grammar):
@@ -266,7 +359,7 @@ def retried_rules(grammar):
 	next character is enough to tell which one of them can match.
 	"""
 	rules = first_chars_of_rules(grammar, predicates = True)
-	called = closure({name: all_calls(rule) for name, rule in grammar.items()})
+	calls = {name: all_calls(rule) for name, rule in grammar.items()}
 	# characters which can be found after each rule
 	follows = {name: Range() for name in grammar}
 	retried = set()
@@ -283,9 +376,7 @@ def retried_rules(grammar):
 	def go_back(node, chars):
 		# after a failure of node, something starting with chars is tried
 		if first(node)[1].overlaps(chars):
-			for name in all_calls(node):
-				retried.add(name)
-				retried.update(called[name])
+			retried.update(all_calls(node))
 
 	def visit(node, follow):
 		if 'predicate' in node:
@@ -310,15 +401,21 @@ def retried_rules(grammar):
 				nullable, chars = first(child)
 				others = union(others, chars, follow if nullable else [])
 
-	while True:
-		previous = dict(follows)
-		for name, rule in grammar.items():
-			visit(rule['data'], follows[name])
-		if follows == previous:
-			break
+	def update(name):
+		# visit() replaces what follows a rule and never modifies it: there is no
+		# need to copy it to see whether it changed
+		previous = {called: follows[called] for called in calls[name]}
+		visit(grammar[name]['data'], follows[name])
+		return [
+		    called for called in sorted(previous)
+		    if follows[called] != previous[called]
+		]
+
+	# what follows a rule depends on its callers
+	settle(reversed(callees_first(calls)), update)
 
 	# the content of left-recursive rules is matched until it stops growing
 	for name, others in mutually_recursive_rules(grammar).items():
 		if others:
-			retried |= called[name]
-	return retried
+			retried.add(name)
+	return reachable(retried, calls)
