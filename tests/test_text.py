@@ -60,6 +60,8 @@ class TestText(unittest.TestCase):
 			self.check(format, 'S {} [\u00e9]'.format(arrow), [0xe9, 0xe9])
 			self.check(format, r'S {} [a-\<ff>]'.format(arrow), [0x61, 0xff])
 			self.check(format, r'S {} [\-\]]'.format(arrow), [45, 45, 93, 93])
+			# overlapping, adjacent and reversed intervals
+			self.check(format, 'S {} [c-ea-dfz-x]'.format(arrow), [0x61, 0x66])
 
 	def test_json(self):
 		for source in (

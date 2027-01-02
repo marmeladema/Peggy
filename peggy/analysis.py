@@ -293,8 +293,7 @@ def first_chars(node, rules, predicates = False):
 	nullable = False
 	first = Range()
 	if node['type'] == 'RULE':
-		nullable, chars = first_chars(node['data'], rules, predicates)
-		first.extend(chars)
+		nullable, first = first_chars(node['data'], rules, predicates)
 	elif node['type'] == 'SEQUENCE':
 		nullable = True
 		for child in node['data']:
@@ -308,6 +307,7 @@ def first_chars(node, rules, predicates = False):
 			first.extend(chars)
 			nullable = nullable or child_nullable
 	elif node['type'] == 'RANGE':
+		# this one comes from the grammar, and may not be sorted
 		first.extend(Range(node['data']))
 	elif node['type'] == 'STRING':
 		first.append(ord(node['data'][0]))
@@ -315,7 +315,7 @@ def first_chars(node, rules, predicates = False):
 		first.extend(case_variants(node['data'][0]))
 	elif node['type'] == 'CALL':
 		nullable, chars = rules[node['data']]
-		first.extend(chars)
+		first = chars.copy()
 	elif node['type'] == 'WILDCARD':
 		first.add(0, sys.maxunicode)
 	else:
@@ -365,8 +365,10 @@ def retried_rules(grammar):
 	retried = set()
 
 	def union(*ranges):
-		result = Range()
-		for r in ranges:
+		# copying the longest one is faster than adding its intervals
+		*others, longest = sorted(ranges, key = len)
+		result = longest.copy()
+		for r in others:
 			result.extend(r)
 		return result
 
@@ -399,7 +401,9 @@ def retried_rules(grammar):
 				go_back(child, others)
 				visit(child, follow)
 				nullable, chars = first(child)
-				others = union(others, chars, follow if nullable else [])
+				others.extend(chars)
+				if nullable:
+					others.extend(follow)
 
 	def update(name):
 		# visit() replaces what follows a rule and never modifies it: there is no

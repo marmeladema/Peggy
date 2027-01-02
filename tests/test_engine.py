@@ -157,6 +157,15 @@ class TestCharacterSet(unittest.TestCase):
 		# other characters would make it grow with the input
 		self.assertEqual(characters, {'a': True, 'c': False})
 
+	def test_unsorted(self):
+		# grammars written as JSON are not always tidy
+		characters = CharacterSet([0x4e10, 0x4e20, 120, 122, 97, 99, 98, 100])
+		for first, last in ((97, 100), (120, 122), (0x4e10, 0x4e20)):
+			for c in range(first, last + 1):
+				self.assertTrue(characters[chr(c)])
+			self.assertFalse(characters[chr(first - 1)])
+			self.assertFalse(characters[chr(last + 1)])
+
 
 if __name__ == '__main__':
 	unittest.main()

@@ -1,8 +1,23 @@
+import bisect
 import functools
 import sys
 
 
+def is_sorted(values):
+	# when they are, sorted() only goes through them once, which is faster than
+	# comparing them one by one in Python
+	return sorted(values) == values
+
+
 class Range(list):
+	"""
+	Set of characters, as the first and last ones of each interval.
+
+	Intervals are sorted, and neither overlap nor touch each other. This is not
+	checked when creating a Range from a list: if they may not be, the only thing
+	to do with it is to give it to extend() on another Range.
+	"""
+
 	def __reduce__(self):
 		# By default, copy and pickle rebuild lists by appending their items,
 		# but append() expects characters and not the bounds of intervals.
@@ -12,26 +27,7 @@ class Range(list):
 		return type(self)(self)
 
 	def append(self, c):
-		assert (len(self) % 2 == 0)
-		for i in range(0, len(self), 2):
-			if c < self[i] - 1:
-				self.insert(i, c)
-				self.insert(i, c)
-				return
-			elif self[i] - 1 == c:
-				self[i] -= 1
-				return
-			if self[i] <= c and c <= self[i + 1]:
-				return
-			elif self[i + 1] + 1 == c:
-				if i + 2 < len(self) and c == self[i + 2] - 1:
-					self.pop(i + 1)
-					self.pop(i + 1)
-				else:
-					self[i + 1] += 1
-				return
-		super().append(c)
-		super().append(c)
+		self.add(c, c)
 
 	def extend(self, r):
 		assert (len(self) % 2 == 0)
@@ -46,33 +42,31 @@ class Range(list):
 	def add(self, a, b):
 		assert (len(self) % 2 == 0)
 		assert(a <= b)
-		for i in range(0, len(self), 2):
-			if a <= self[i+1]+1 and b >= self[i]-1:
-				a = self[i] = min(a, self[i])
-				b = self[i+1] = max(b, self[i+1])
-				i += 2
-				while i < len(self) and a <= self[i+1]+1 and b >= self[i]-1:
-					a = self[i-2] = min(a, self.pop(i))
-					b = self[i-1] = max(b, self.pop(i))
-				return
-			elif b < self[i]:
-				super().insert(i, b)
-				super().insert(i, a)
-				return
-		super().extend([a, b])
+		# Bounds are sorted: find the intervals which overlap or touch the new one,
+		# and replace them all. An odd index is the end of an interval.
+		first = bisect.bisect_left(self, a - 1)
+		first -= first % 2
+		last = bisect.bisect_right(self, b + 1)
+		last += last % 2
+		if first < last:
+			a = min(a, self[first])
+			b = max(b, self[last - 1])
+		self[first:last] = [a, b]
 
 	def __contains__(self, c):
 		assert (len(self) % 2 == 0)
-		for i in range(0, len(self), 2):
-			if c >= self[i] and c <= self[i + 1]:
-				return True
-		return False
+		# first bound which is not before the character
+		i = bisect.bisect_left(self, c)
+		return i % 2 == 1 or i < len(self) and self[i] == c
 
 	def overlaps(self, r):
-		return any(
-		    self[i] <= r[j + 1] and r[j] <= self[i + 1]
-		    for i in range(0, len(self), 2) for j in range(0, len(r), 2)
-		)
+		short, long = sorted((self, r), key = len)
+		for i in range(0, len(short), 2):
+			# first bound which is not before the start of this interval
+			j = bisect.bisect_left(long, short[i])
+			if j % 2 or j < len(long) and long[j] <= short[i + 1]:
+				return True
+		return False
 
 
 class CharacterSet(dict):
@@ -84,6 +78,10 @@ class CharacterSet(dict):
 
 	def __init__(self, range):
 		self.range = Range(range)
+		if not is_sorted(self.range):
+			# this can happen in a grammar written as JSON
+			self.range = Range()
+			self.range.extend(Range(range))
 
 	def __missing__(self, c):
 		found = ord(c) in self.range
