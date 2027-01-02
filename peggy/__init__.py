@@ -5,11 +5,13 @@ from importlib import resources
 import jsonschema
 
 from .analysis import (
-    first_chars, first_chars_of_rules, mutually_recursive_rules, retried_rules
+    all_calls, callees_first, first_chars, first_chars_of_rules,
+    mutually_recursive_rules, retried_rules
 )
 from .chars import Range
 from .engine import FAILED, build, run
-from .nodes import compile_grammar
+from .matchers import convert_rules
+from .nodes import Mode, compile_grammar
 from .tree import Result, Tree, astdata, astprint
 
 grammar_schema = json.loads(
@@ -24,8 +26,10 @@ class Peggy:
 
 		self._grammar = grammar
 		self._debug = debug
-		# typed version of the grammar, created when it is first needed
+		# typed versions of the grammar, created when they are first needed: the
+		# second one does everything in the engine, without functions
 		self._rules = None
+		self._engine_rules = None
 
 		self.check_rules()
 		self._recursive = mutually_recursive_rules(grammar)
@@ -101,6 +105,22 @@ class Peggy:
 
 		self.walk(compute)
 		self._rules = None
+		self._engine_rules = None
+
+	def __getstate__(self):
+		# functions cannot be pickled, and are created again when needed
+		return {**self.__dict__, '_rules': None, '_engine_rules': None}
+
+	def compile(self, functions = True):
+		"""
+		Typed version of the grammar, which uses functions for what does not create
+		trees unless told otherwise.
+		"""
+		rules = compile_grammar(self._grammar, self._recursive, self._retried)
+		if functions:
+			calls = {name: all_calls(rule) for name, rule in self._grammar.items()}
+			convert_rules([rules[name] for name in callees_first(calls)])
+		return rules
 
 	def parse(self, input, name):
 		"""
@@ -108,13 +128,21 @@ class Peggy:
 		"""
 		if name not in self._grammar:
 			raise ValueError('Undefined rule: {}'.format(name))
-		if self._rules is None:
-			self._rules = compile_grammar(
-			    self._grammar, self._recursive, self._retried
-			)
-		rule = self._rules[name]
-		end, trees, furthest, count = run(self._rules, rule, input, self._debug)
+		if self._engine_rules is None:
+			self._engine_rules = self.compile(functions = False)
+		try:
+			if self._rules is None:
+				# calls made by functions would not be displayed when debugging
+				self._rules = self._engine_rules if self._debug else self.compile()
+			result = run(self._rules, self._rules[name], input, self._debug)
+		except RecursionError:
+			if self._debug:
+				raise
+			# Functions only need a few nested calls, but the program may itself have
+			# made too many of them: the engine needs even less.
+			result = run(self._engine_rules, self._engine_rules[name], input)
+		end, trees, furthest, count = result
 		if end == FAILED:
 			return Result(True, 0, (), furthest, count)
-		nodes = build(rule.mode, name, 0, end, trees)
+		nodes = build(Mode[self._grammar[name]['ast']], name, 0, end, trees)
 		return Result(False, end, nodes, furthest, count)

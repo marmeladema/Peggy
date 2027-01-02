@@ -74,17 +74,20 @@ class Sequence(Node):
 
 class Alternatives(dict):
 	"""
-	Nodes which can match something starting with a given character. They are only
+	Which ones of several choices can match something starting with a given character,
+	`firsts` being the characters which can start each of them. They are only
 	remembered for the most common characters.
 	"""
-	__slots__ = ('nodes', )
+	__slots__ = ('choices', 'firsts')
 
-	def __init__(self, nodes):
-		self.nodes = nodes
+	def __init__(self, choices, firsts):
+		self.choices = choices
+		self.firsts = firsts
 
 	def __missing__(self, c):
 		found = tuple(
-		    node for node in self.nodes if node.first is None or node.first[c]
+		    choice for choice, first in zip(self.choices, self.firsts)
+		    if first is None or first[c]
 		)
 		if c <= '\xff':
 			self[c] = found
@@ -97,7 +100,7 @@ class Choice(Node):
 	def __init__(self, nodes):
 		super().__init__()
 		self.nodes = nodes
-		self.alternatives = Alternatives(nodes)
+		self.alternatives = Alternatives(nodes, [node.first for node in nodes])
 
 
 class Repeat(Node):
@@ -140,12 +143,29 @@ class Call(Node):
 		self.mode = mode
 
 
+class Fragment(Node):
+	"""
+	Anything which does not create trees, matched by a function of matchers.py.
+	"""
+	__slots__ = ('match', )
+
+	def __init__(self, match, first):
+		super().__init__()
+		self.match = match
+		self.first = first
+
+
 class Rule:
 	"""
 	`recursive` has the rules which can call this one at the same position and be
 	called by it, and `retried` tells whether its results are worth to be cached.
+
+	`match` is a function of matchers.py which does the same as `node`, if there is
+	one. Unless the rule is `treeless`, it can only be used where trees are forgotten.
 	"""
-	__slots__ = ('name', 'index', 'mode', 'node', 'recursive', 'retried')
+	__slots__ = (
+	    'name', 'index', 'mode', 'node', 'recursive', 'retried', 'match', 'treeless'
+	)
 
 	def __init__(self, name, index, mode):
 		self.name = name
@@ -154,6 +174,8 @@ class Rule:
 		self.node = None
 		self.recursive = ()
 		self.retried = False
+		self.match = None
+		self.treeless = False
 
 
 def compile_node(data, rules, void = False):

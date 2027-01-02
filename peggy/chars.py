@@ -53,6 +53,25 @@ class Range(list):
 			b = max(b, self[last - 1])
 		self[first:last] = [a, b]
 
+	def difference(self, r):
+		"""
+		Characters which are not in another Range.
+		"""
+		result = type(self)()
+		for i in range(0, len(self), 2):
+			start, end = self[i], self[i + 1]
+			# first interval which does not end before this one
+			j = bisect.bisect_left(r, start)
+			j -= j % 2
+			while start <= end and j < len(r) and r[j] <= end:
+				if start < r[j]:
+					list.extend(result, (start, r[j] - 1))
+				start = max(start, r[j + 1] + 1)
+				j += 2
+			if start <= end:
+				list.extend(result, (start, end))
+		return result
+
 	def __contains__(self, c):
 		assert (len(self) % 2 == 0)
 		# first bound which is not before the character
