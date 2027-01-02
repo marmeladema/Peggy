@@ -1,5 +1,6 @@
 import contextlib
 import io
+import tracemalloc
 import unittest
 import unittest.mock
 
@@ -144,6 +145,48 @@ class TestEngine(unittest.TestCase):
 		parser = peggy.Peggy(grammar)
 		for data, furthest in (('x', 0), ('bx', 1), ('b', 1)):
 			self.assertEqual(parser.parse(data, 'S').furthest, furthest)
+
+		# something which must not be there is an error too
+		grammar = {'S': rule(sequence(text('a'), text('b', predicate = False)))}
+		self.assertEqual(peggy.Peggy(grammar).parse('ab', 'S').furthest, 1)
+
+
+class TestCache(unittest.TestCase):
+	def peak(self, levels, data):
+		"""
+		Memory used to parse assignments, with some levels of precedence between
+		the two places where their left side can be matched.
+		"""
+		grammar = {
+		    'S': rule(sequence(call('A', max = len(data)))),
+		    'A': rule(
+		        choice(sequence(call('V'), text('='), call('A')), call('L0')), 'VOID'
+		    ),
+		    'V': rule(choice(text('a'), sequence(text('('), call('A'), text(')')))),
+		}
+		for i in range(levels):
+			after = call('L%d' % (i + 1)) if i < levels - 1 else call('V')
+			grammar['L%d' % i] = rule(
+			    sequence(after, sequence(text('+'), after, min = 0))
+			)
+		parser = peggy.Peggy(grammar)
+		self.assertEqual(
+		    {'V', 'L0', 'L%d' % (levels - 1)} - parser._retried, set()
+		)
+		parser.parse('a', 'S')
+		tracemalloc.start()
+		try:
+			result = parser.parse(data, 'S')
+			self.assertEqual(result.length, len(data))
+			return tracemalloc.get_traced_memory()[1]
+		finally:
+			tracemalloc.stop()
+
+	def test_only_what_is_retried(self):
+		# V is the only rule matched twice at the same position, so the number of
+		# levels must hardly matter
+		data = 'a=(a+a)' * 1000
+		self.assertLess(self.peak(20, data), self.peak(2, data) * 1.5)
 
 
 class TestCharacterSet(unittest.TestCase):

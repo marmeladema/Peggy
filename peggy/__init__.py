@@ -31,7 +31,9 @@ class Peggy:
 		self.check_rules()
 		self._recursive = mutually_recursive_rules(grammar)
 		self._retried = retried_rules(grammar)
-		self._shared = SharedRules(grammar)
+		analysis = SharedRules(grammar)
+		self._shared = analysis.found & self._retried
+		self._kept = analysis.kept
 
 	def check_rules(self):
 		"""
@@ -112,7 +114,7 @@ class Peggy:
 			raise ValueError('Undefined rule: {}'.format(name))
 		if self._rules is None:
 			self._rules = compile_grammar(
-			    self._grammar, self._recursive, self._retried, self._shared.kept
+			    self._grammar, self._recursive, self._retried, self._shared, self._kept
 			)
 		rule = self._rules[name]
 		end, trees, furthest, count = run(self._rules, rule, input, self._debug)

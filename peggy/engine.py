@@ -12,6 +12,8 @@ from .tree import Tree
 
 # end of the match of a node which failed
 FAILED = -1
+# result of a rule which failed
+FAILURE = (FAILED, ())
 
 
 class Frame:
@@ -35,19 +37,21 @@ class CallFrame:
 	"""
 	A call waiting for the result of its rule.
 
-	`void` is the value to restore once it is done.
+	`void` is the value to restore once it is done, and `again` tells that the
+	same call was already done before, without caching it.
 
 	The other attributes are only useful if the rule is left-recursive: its `best`
 	result so far, whether it was `used` by the rule itself, and whether the
 	result is `dependent` on the one of another rule still being matched.
 	"""
-	__slots__ = ('node', 'start', 'void', 'best', 'used', 'dependent')
+	__slots__ = ('node', 'start', 'void', 'again', 'best', 'used', 'dependent')
 
 	def __init__(self, node, start, void):
 		self.node = node
 		self.start = start
 		self.void = void
-		self.best = (FAILED, ())
+		self.again = False
+		self.best = FAILURE
 		self.used = False
 		self.dependent = False
 
@@ -87,9 +91,20 @@ def run(rules, rule, text, debug = False):
 	# and position
 	calls = []
 	active = {}
-	# results by position, for each rule which is worth it: the trees are None if
-	# they were not created
-	caches = [{} if other.retried else None for other in rules.values()]
+	# Results by position, for each rule which is cached. Their trees are None if
+	# they were not created.
+	#
+	# Few of the rules which can be matched several times at the same position
+	# really are. Those which are likely to be are cached from the start. The others
+	# are only cached once it happens: `tried` has a bit for each position where
+	# they were matched.
+	#
+	# The latter are thus matched again at most once where they were before being
+	# cached. What they call meanwhile is also matched again, but will not be any
+	# more: this is not a reason to cache it.
+	caches = [{} if other.shared else None for other in rules.values()]
+	tried = [None] * len(rules)
+	again = False
 	furthest = 0
 	count = 0
 
@@ -137,13 +152,31 @@ def run(rules, rule, text, debug = False):
 					result = cache.get(position)
 			elif cache is not None:
 				result = cache.get(position)
+			incomplete = False
 			if result is not None and result[1] is None and not forget:
 				# match it again to get the trees
 				result = None
+				incomplete = True
 			if debug:
 				trace(stack, rule, position, None if result is None else result[0])
 			if result is None:
 				frame = CallFrame(node, position, void)
+				if rule.shared:
+					if incomplete and not again:
+						again = frame.again = not rule.recursive
+				elif rule.retried:
+					bits = tried[rule.index]
+					if bits is None:
+						bits = tried[rule.index] = bytearray(size // 8 + 1)
+					bit = 1 << (position & 7)
+					if not bits[position >> 3] & bit:
+						bits[position >> 3] |= bit
+					elif not again:
+						if cache is None:
+							caches[rule.index] = {}
+						# results which depend on other rules are not cached, so
+						# left-recursive ones could be matched many times
+						again = frame.again = not rule.recursive
 				if rule.recursive:
 					active[rule, position] = len(calls)
 					calls.append(frame)
@@ -221,10 +254,14 @@ def run(rules, rule, text, debug = False):
 					if frame.dependent:
 						cache = None
 				if cache is not None:
-					if void is not None and end != FAILED:
+					if end == FAILED:
+						cache[start] = FAILURE
+					elif void is not None:
 						cache.setdefault(start, (end, None))
 					else:
 						cache[start] = (end, trees)
+				if frame.again:
+					again = False
 				stack.pop()
 				if debug:
 					trace(stack, rule, start, end)
@@ -280,6 +317,8 @@ def run(rules, rule, text, debug = False):
 			elif kind is Predicate:
 				stack.pop()
 				end = frame.start if (end != FAILED) is node.expected else FAILED
+				if end == FAILED and frame.start > furthest:
+					furthest = frame.start
 				trees = ()
 			else:
 				stack.pop()

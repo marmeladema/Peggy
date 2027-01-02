@@ -9,19 +9,24 @@ import warnings
 import peggy.convert
 import peggy.grammars
 from peggy.analysis import (
-    AmbiguityWarning, ambiguous_rules, mutually_recursive_rules, retried_rules
+    AmbiguityWarning, COMPARED, SharedRules, ambiguous_rules,
+    mutually_recursive_rules, retried_rules
 )
 from peggy.tree import Tree
 
 grammars = os.path.join(os.path.dirname(__file__), 'grammars')
 
 
-def analyze(source):
+def convert(source):
 	ast = peggy.grammars.parse('waxeye', source)
 	assert not ast.error and ast.length == len(source)
+	return peggy.grammars.convert('waxeye', source, ast)
+
+
+def analyze(source):
 	with warnings.catch_warnings():
 		warnings.simplefilter('ignore', AmbiguityWarning)
-		parser = peggy.grammars.convert('waxeye', source, ast)
+		parser = convert(source)
 	return ambiguous_rules(json.loads(parser.json()))
 
 
@@ -187,6 +192,58 @@ class TestKeptTrees(unittest.TestCase):
 		with unittest.mock.patch('peggy.engine.Tree', side_effect = Tree) as tree:
 			self.assertEqual(parser.parse('by', 'S').length, 2)
 		self.assertEqual(tree.call_count, 1)
+
+
+class TestSharedRules(unittest.TestCase):
+	def check(self, source, data, expected):
+		"""
+		Check the rules cached from the start, and that nothing else has to be
+		matched twice: caching everything must hardly do better.
+		"""
+		with self.subTest(source = source):
+			parser = convert(source)
+			self.assertEqual(parser._shared, expected)
+			ast = parser.parse(data, 'S')
+			self.assertEqual(ast.length, len(data))
+			parser = convert(source)
+			parser._shared = parser._retried = set(parser._grammar)
+			self.assertLess(ast.count, parser.parse(data, 'S').count * 1.02)
+
+	def test_found(self):
+		rules = "\nL <- +I\nI <- [a-z] D\nD <- [0-9]"
+		data = 'a1' * 50 + 'y'
+		for source, expected in (
+		    ("S <- L 'x' | L 'y'", {'L'}),
+		    ("S <- L 'x' | B\nB <- L 'y'", {'L'}),
+		    ("S <- B | L 'y'\nB <- C 'z'\nC <- L 'x'", {'L'}),
+		    ("S <- !(L 'x') L 'y'", {'L'}),
+		    ("S <- ?(L 'x') L 'y'", {'L'}),
+		    ("S <- *(L 'x') L 'y'", {'L'}),
+		    ("S <- B L 'y'\nB <- ?(L 'x')", {'L'}),
+		    ("S <- I L 'x' | I L 'y'", {'I', 'L'}),
+		    ("S <- &'a' I L 'x' | I !'x' L 'y'", {'I', 'L'}),
+		    ("S <- +I 'x' | +I 'y'", {'I'}),
+		    ("S <- L 'x' | I L 'y'", {'I'}),
+		    ("S <- [a-c] D L 'x' | 'a' D L 'y'", {'D', 'L'}),
+		):
+			self.check(source + rules, data, expected)
+
+	def test_not_shared(self):
+		# nothing is tried again, as the first character is enough to choose
+		self.check("S <- A 'x' | B\nA <- 'a'\nB <- 'b'", 'b', set())
+
+	def test_left_recursion(self):
+		self.check("S <- S '+' T | T\nT <- N\nN <- [0-9]", '1+2+3', {'T'})
+
+	def test_limit(self):
+		# the analysis must stay fast, whatever the grammar is
+		count = 150
+		source = 'S <- ' + ' | '.join("A 'x' A 'y%d' S" % i for i in range(count))
+		grammar = json.loads(convert(source + "\nA <- 'a' S 'b' | 'c'").json())
+		with unittest.mock.patch('peggy.analysis.COMPARED_TOTAL', 1000):
+			shared = SharedRules(grammar)
+		self.assertLess(shared.steps, 1000 + COMPARED + 1)
+		self.assertIn('A', shared.found)
 
 
 class TestWarning(unittest.TestCase):

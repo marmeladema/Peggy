@@ -148,9 +148,12 @@ class Call(Node):
 class Rule:
 	"""
 	`recursive` has the rules which can call this one at the same position and be
-	called by it, and `retried` tells whether its results are worth to be cached.
+	called by it. `retried` tells whether it can be matched several times at the
+	same position, and `shared` whether this is likely.
 	"""
-	__slots__ = ('name', 'index', 'mode', 'node', 'recursive', 'retried')
+	__slots__ = (
+	    'name', 'index', 'mode', 'node', 'recursive', 'retried', 'shared'
+	)
 
 	def __init__(self, name, index, mode):
 		self.name = name
@@ -159,6 +162,7 @@ class Rule:
 		self.node = None
 		self.recursive = ()
 		self.retried = False
+		self.shared = False
 
 
 def compile_node(data, rules, kept, void = False):
@@ -212,13 +216,14 @@ def compile_node(data, rules, kept, void = False):
 	return node
 
 
-def compile_grammar(grammar, recursive, retried, kept = {}):
+def compile_grammar(grammar, recursive, retried, shared = (), kept = {}):
 	"""
 	Rules of a JSON grammar by name.
 
 	`recursive` has the names of the mutually recursive rules of each one, and
-	`retried` those of the rules to cache. `kept` has the names of the rules whose
-	trees will be needed, by identity of the calls which forget them.
+	`retried` and `shared` those of the rules which can be matched several times at
+	the same position, and which are likely to be. `kept` has the names of the
+	rules whose trees will be needed, by identity of the calls which forget them.
 	"""
 	rules = {
 	    name: Rule(name, index, Mode[rule['ast']])
@@ -230,4 +235,5 @@ def compile_grammar(grammar, recursive, retried, kept = {}):
 		rule.node = compile_node(grammar[name]['data'], rules, kept)
 		rule.recursive = tuple(rules[other] for other in recursive[name])
 		rule.retried = name in retried
+		rule.shared = name in shared
 	return rules
