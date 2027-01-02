@@ -5,7 +5,8 @@ from importlib import resources
 import jsonschema
 
 from .analysis import (
-    first_chars, first_chars_of_rules, mutually_recursive_rules, retried_rules
+    SharedRules, first_chars, first_chars_of_rules, mutually_recursive_rules,
+    retried_rules
 )
 from .chars import Range
 from .engine import FAILED, build, run
@@ -30,6 +31,7 @@ class Peggy:
 		self.check_rules()
 		self._recursive = mutually_recursive_rules(grammar)
 		self._retried = retried_rules(grammar)
+		self._shared = SharedRules(grammar)
 
 	def check_rules(self):
 		"""
@@ -110,7 +112,7 @@ class Peggy:
 			raise ValueError('Undefined rule: {}'.format(name))
 		if self._rules is None:
 			self._rules = compile_grammar(
-			    self._grammar, self._recursive, self._retried
+			    self._grammar, self._recursive, self._retried, self._shared.kept
 			)
 		rule = self._rules[name]
 		end, trees, furthest, count = run(self._rules, rule, input, self._debug)

@@ -132,12 +132,17 @@ class Build(Node):
 
 
 class Call(Node):
-	__slots__ = ('rule', 'mode')
+	"""
+	If the trees are forgotten, `kept` has the rules which will be matched again at
+	the same position by something which needs their trees.
+	"""
+	__slots__ = ('rule', 'mode', 'kept')
 
-	def __init__(self, rule, mode):
+	def __init__(self, rule, mode, kept = frozenset()):
 		super().__init__()
 		self.rule = rule
 		self.mode = mode
+		self.kept = kept
 
 
 class Rule:
@@ -156,7 +161,7 @@ class Rule:
 		self.retried = False
 
 
-def compile_node(data, rules, void = False):
+def compile_node(data, rules, kept, void = False):
 	"""
 	Typed version of a JSON node. Nothing inside creates trees if `void` is set.
 	"""
@@ -175,15 +180,22 @@ def compile_node(data, rules, void = False):
 	elif kind == 'WILDCARD':
 		node = AnyCharacter()
 	elif kind == 'SEQUENCE':
-		nodes = tuple(compile_node(child, rules, void) for child in data['data'])
+		nodes = tuple(
+		    compile_node(child, rules, kept, void) for child in data['data']
+		)
 		node = Sequence(nodes) if nodes else Text('')
 	elif kind == 'CHOICE':
 		node = Choice(
-		    tuple(compile_node(child, rules, void) for child in data['data'])
+		    tuple(
+		        compile_node(child, rules, kept, void) for child in data['data']
+		    )
 		)
 	elif kind == 'CALL':
 		rule = rules[data['data']]
-		node = Call(rule, max(mode, rule.mode))
+		names = kept.get(id(data), ())
+		node = Call(
+		    rule, max(mode, rule.mode), frozenset(rules[name] for name in names)
+		)
 	else:
 		raise ValueError('Invalid node type {}'.format(kind))
 
@@ -200,12 +212,13 @@ def compile_node(data, rules, void = False):
 	return node
 
 
-def compile_grammar(grammar, recursive, retried):
+def compile_grammar(grammar, recursive, retried, kept = {}):
 	"""
 	Rules of a JSON grammar by name.
 
 	`recursive` has the names of the mutually recursive rules of each one, and
-	`retried` those of the rules to cache.
+	`retried` those of the rules to cache. `kept` has the names of the rules whose
+	trees will be needed, by identity of the calls which forget them.
 	"""
 	rules = {
 	    name: Rule(name, index, Mode[rule['ast']])
@@ -214,7 +227,7 @@ def compile_grammar(grammar, recursive, retried):
 	for name, rule in rules.items():
 		if grammar[name]['type'] != 'RULE':
 			raise ValueError('{} is not a rule'.format(name))
-		rule.node = compile_node(grammar[name]['data'], rules)
+		rule.node = compile_node(grammar[name]['data'], rules, kept)
 		rule.recursive = tuple(rules[other] for other in recursive[name])
 		rule.retried = name in retried
 	return rules

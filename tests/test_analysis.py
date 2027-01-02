@@ -3,6 +3,7 @@ import io
 import json
 import os
 import unittest
+import unittest.mock
 import warnings
 
 import peggy.convert
@@ -10,6 +11,7 @@ import peggy.grammars
 from peggy.analysis import (
     AmbiguityWarning, ambiguous_rules, mutually_recursive_rules, retried_rules
 )
+from peggy.tree import Tree
 
 grammars = os.path.join(os.path.dirname(__file__), 'grammars')
 
@@ -141,6 +143,50 @@ class TestRetriedRules(unittest.TestCase):
 	def test_json(self):
 		tree = peggy.grammars.all['json']['tree']
 		self.assertEqual(retried_rules(tree), {'Escaped'})
+
+
+class TestKeptTrees(unittest.TestCase):
+	def test_not_matched_twice(self):
+		"""
+		Trees are created right away if they are needed after going back.
+		"""
+		rules = "\nL <- +I\nI <- [a-z] D\nD <- [0-9]"
+		data = 'a1' * 100 + 'y'
+		for source in (
+		    "S <- !(L 'x') L 'y'",
+		    "S <- &(L 'y') L 'y'",
+		    "S <- &L L 'y'",
+		    "S <- :L 'x' | L 'y'",
+		    "S <- V 'x' | L 'y'\nV <: L",
+		    "S <- !(B 'x') L 'y'\nB <- L 'z'",
+		    "S <- V 'x' | B\nV <: L\nB <- L 'y'",
+		    "S <- :B L 'y'\nB <- ?(L 'x')",
+		    "S <- !(I L 'x') I L 'y'",
+		    "S <- *(!(L 'x') L 'y')",
+		    "S <- !(!(L 'x') L 'z') L 'y'",
+		    "S <- (!:B | L) 'y'\nB <- L 'y'",
+		    "S <- :B L 'y'\nB <: ?(L 'y' 'x') | :L L",
+		):
+			with self.subTest(source = source):
+				ast = peggy.grammars.parse('waxeye', source + rules)
+				parser = peggy.grammars.convert('waxeye', source + rules, ast)
+				result = parser.parse(data, 'S')
+				self.assertEqual(result.length, len(data))
+				# 5 attempts for each pair of characters, and a few others
+				self.assertLess(result.count, 100 * 5 + 30)
+				node = result.nodes[0]
+				while node.rule != 'L':
+					node = node.children[-1]
+				self.assertEqual(len(node.children) + (source.count('I L') > 0), 100)
+
+	def test_useless_trees(self):
+		# A is matched twice by V, but never for its trees
+		source = "S <- :V\nV <- A 'x' | A 'y'\nA <- B\nB <- 'b'"
+		ast = peggy.grammars.parse('waxeye', source)
+		parser = peggy.grammars.convert('waxeye', source, ast)
+		with unittest.mock.patch('peggy.engine.Tree', side_effect = Tree) as tree:
+			self.assertEqual(parser.parse('by', 'S').length, 2)
+		self.assertEqual(tree.call_count, 1)
 
 
 class TestWarning(unittest.TestCase):

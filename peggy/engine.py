@@ -35,8 +35,7 @@ class CallFrame:
 	"""
 	A call waiting for the result of its rule.
 
-	`void` tells whether the call is itself inside something whose trees are
-	forgotten.
+	`void` is the value to restore once it is done.
 
 	The other attributes are only useful if the rule is left-recursive: its `best`
 	result so far, whether it was `used` by the rule itself, and whether the
@@ -96,9 +95,10 @@ def run(rules, rule, text, debug = False):
 
 	node = Call(rule, Mode.SKIP)
 	position = 0
-	# whether what is being matched is inside something whose trees are forgotten,
-	# in which case none is created
-	void = rule.mode is Mode.VOID
+	# None, unless what is being matched is inside something whose trees are
+	# forgotten. Trees are then only created inside some rules, which are those
+	# needed after going back.
+	void = frozenset() if rule.mode is Mode.VOID else None
 	while True:
 		# Try to match `node` at `position`. This either sets `end` and `trees`, or
 		# continues with one of the children.
@@ -113,7 +113,12 @@ def run(rules, rule, text, debug = False):
 		elif kind is Call:
 			rule = node.rule
 			cache = caches[rule.index]
-			forget = void or node.mode is Mode.VOID
+			inside = void
+			if inside is None and node.mode is Mode.VOID:
+				inside = node.kept
+			forget = inside is not None
+			if forget and rule in inside:
+				inside = None
 			result = None
 			if rule.recursive:
 				index = active.get((rule, position))
@@ -144,7 +149,7 @@ def run(rules, rule, text, debug = False):
 					calls.append(frame)
 				stack.append(frame)
 				node = rule.node
-				void = forget
+				void = inside
 				continue
 			end, trees = result
 			if forget:
@@ -216,15 +221,16 @@ def run(rules, rule, text, debug = False):
 					if frame.dependent:
 						cache = None
 				if cache is not None:
-					if void and end != FAILED:
+					if void is not None and end != FAILED:
 						cache.setdefault(start, (end, None))
 					else:
 						cache[start] = (end, trees)
 				stack.pop()
 				if debug:
 					trace(stack, rule, start, end)
-				if void:
-					void = frame.void
+				void = frame.void
+				if void is not None:
+					trees = ()
 				elif end > start:
 					trees = build(node.mode, rule.name, start, end, trees)
 			elif kind is Sequence:
@@ -277,7 +283,7 @@ def run(rules, rule, text, debug = False):
 				trees = ()
 			else:
 				stack.pop()
-				if end > frame.start and not void:
+				if end > frame.start and void is None:
 					trees = build(node.mode, None, frame.start, end, trees)
 			if end == frame.start:
 				# trees of what matched nothing are not kept
